@@ -37,6 +37,8 @@ PlasmaExtras.Representation {
     readonly property bool hasLocalActivity: !!record && record.localActivity.daily.length > 0
     readonly property var cloudUsage: record && record.account && record.account.usage ? record.account.usage : null
     readonly property var usageTotals: cloudUsage ? cloudUsage.totals : ({ costUsd: 0, requests: 0, tokens: 0 })
+    // Some providers report spend and tokens without a request count.
+    readonly property bool showRequests: Number(usageTotals.requests) > 0
     readonly property string usageSince: cloudUsage && cloudUsage.daily.length
         ? Qt.formatDate(new Date(cloudUsage.daily[0].date + "T12:00:00"), "MMM d") : ""
     readonly property real maxUsageCost: cloudUsage && cloudUsage.daily.length
@@ -200,6 +202,8 @@ PlasmaExtras.Representation {
                                     text: providerLimit
                                         ? i18n("%1 · %2%", modelData.provider.name, Math.round(providerLimit.usedPercent))
                                         : modelData.provider.name
+                                    elide: Text.ElideRight
+                                    font.pixelSize: Kirigami.Theme.smallFont.pixelSize
                                     font.weight: index === view.selectedIndex ? Font.DemiBold : Font.Normal
                                 }
                             }
@@ -320,6 +324,7 @@ PlasmaExtras.Representation {
                             }
                         }
                         ColumnLayout {
+                            visible: view.showRequests
                             Layout.fillWidth: true
                             spacing: 0
                             PlasmaComponents.Label {
@@ -436,6 +441,7 @@ PlasmaExtras.Representation {
                                 font: Kirigami.Theme.smallFont
                             }
                             PlasmaComponents.Label {
+                                visible: view.showRequests
                                 Layout.preferredWidth: Kirigami.Units.gridUnit * 3
                                 horizontalAlignment: Text.AlignRight
                                 text: i18n("Requests")
@@ -477,6 +483,7 @@ PlasmaExtras.Representation {
                                     elide: Text.ElideRight
                                 }
                                 PlasmaComponents.Label {
+                                    visible: view.showRequests
                                     Layout.preferredWidth: Kirigami.Units.gridUnit * 3
                                     horizontalAlignment: Text.AlignRight
                                     text: view.compactRequests(modelData.requests)

@@ -14,6 +14,10 @@ PlasmoidItem {
     readonly property var record: providers.length > 0
         ? providers[Math.min(selectedIndex, providers.length - 1)]
         : null
+    readonly property var activeProviders: providers.filter(function (provider) {
+        return provider.account && provider.account.limits
+            && provider.account.limits.length > 0
+    })
     property string errorText: ""
     property bool refreshing: false
     property string lastUpdatedAt: ""
@@ -84,7 +88,7 @@ PlasmoidItem {
             spacing: Kirigami.Units.smallSpacing
 
             Kirigami.Icon {
-                visible: root.providers.length === 0
+                visible: root.activeProviders.length === 0
                 source: "applications-internet"
                 implicitWidth: Kirigami.Units.iconSizes.smallMedium
                 implicitHeight: Kirigami.Units.iconSizes.smallMedium
@@ -96,6 +100,8 @@ PlasmoidItem {
                     required property var modelData
                     required property int index
                     provider: modelData
+                    visible: modelData.account && modelData.account.limits
+                        && modelData.account.limits.length > 0
                     popupOpen: root.expanded
                     onActivated: {
                         root.selectedIndex = index

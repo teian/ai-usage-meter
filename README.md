@@ -41,7 +41,26 @@ Setup should not require logging in twice. For each provider, in order:
 | --- | --- |
 | Claude Code | `~/.claude/.credentials.json`; honors `CLAUDE_CONFIG_DIR` and `CLAUDE_SECURESTORAGE_CONFIG_DIR` |
 | Codex | `codex app-server`, using the login in `~/.codex/auth.json`; honors `CODEX_HOME` |
+| Gemini | `~/.gemini/oauth_creds.json` from the Gemini CLI Google login; honors `GEMINI_CLI_HOME` |
 | Ollama Cloud | local Ollama server `/api/balance` and `/api/me` after `ollama signin`; a bearer key is only a fallback |
+| OpenRouter | `OPENROUTER_API_KEY`, `OPENROUTER_API_KEY_FILE`, or a KWallet entry |
+| Z.ai | `ZAI_API_KEY` (also `Z_AI_API_KEY`, `ZHIPUAI_API_KEY`), a key file, or a KWallet entry |
+
+OpenRouter and Z.ai have no CLI login to reuse. Store their keys in KWallet
+under the `AI Usage Meter` folder as `openrouter-api-key` and `zai-api-key`
+(legacy folder `ai-usage` is also read). Gemini API keys cannot read
+subscription quota, so Gemini uses the CLI's Google login.
+
+Where the Gemini CLI uses its encrypted file fallback
+(`gemini-credentials.json`), install the optional `gemini` extra
+(`pip install .[gemini]`) or the distro's `python3-cryptography`; otherwise the
+plain legacy `oauth_creds.json` is used.
+
+The Gemini CLI owns its OAuth client credentials. If its access token has
+expired, run `gemini` once; the widget picks up the refreshed file. Advanced
+setups can let the widget refresh it directly by setting
+`GEMINI_OAUTH_CLIENT_ID` and `GEMINI_OAUTH_CLIENT_SECRET` (the values are
+embedded in the Gemini CLI).
 
 ```sh
 ai-usage-meter providers       # show logins already set up by the CLIs
@@ -109,17 +128,24 @@ for the current user with:
 The installer bundles the Python backend into the applet, so no separate pip
 install is needed for the widget. It requires `python3`.
 
-The applet supports all three providers end-to-end:
+The applet supports all six providers end-to-end:
 
 - **Claude Code** — subscription windows, scoped limits, usage credits, plan,
   reset times, and local seven-day token activity.
 - **Codex** — subscription windows from `codex app-server`, plan, reset times,
   and local seven-day token activity.
+- **Gemini** — Code Assist quota buckets per model, plan, and reset times.
 - **Ollama Cloud** — included credits or legacy windows, plan, reset time, and
   account-wide seven-day cost, requests, tokens, and per-model usage.
+- **OpenRouter** — credits, key limit, budget, free-request quota, and 30-day
+  activity by day and model.
+- **Z.ai** — GLM Coding Plan session and weekly windows, web-search quota,
+  plan, and reset times.
 
-Each provider gets a compact panel gauge; the popup switches between providers
-and shows only the sections that provider actually has.
+Each active provider gets a compact panel gauge; the popup switches between all
+providers and shows only the sections that provider actually has. Providers
+without a usable login stay out of the panel row but remain in the popup with
+the setup hint.
 
 Build the KDE Store upload archive with:
 
@@ -132,7 +158,7 @@ Submission steps, listing copy, and the required store fields are in
 
 ## Status
 
-Claude Code, Codex, and Ollama Cloud are implemented end-to-end with
-CLI-first credentials, rate-limit-aware polling, the JSON snapshot contract,
-and the multi-provider Plasma applet. Settings (enable/disable providers,
-refresh interval) and additional providers (Gemini, OpenRouter, z.ai) follow.
+Claude Code, Codex, Gemini, Ollama Cloud, OpenRouter, and Z.ai are implemented
+end-to-end with CLI-first credentials, rate-limit-aware polling, the JSON
+snapshot contract, and the multi-provider Plasma applet. Settings
+(enable/disable providers, refresh interval) and packaging polish follow.

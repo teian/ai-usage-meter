@@ -14,11 +14,13 @@ import os
 import random
 import re
 import tempfile
+import time
+import urllib.error
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from .. import __version__
 from ..paths import cache_dir
@@ -26,6 +28,31 @@ from ..paths import cache_dir
 USER_AGENT = (
     f"ai-usage-meter/{__version__} (+https://github.com/teian/ai-usage-meter)"
 )
+
+
+def integer(value: Any) -> int:
+    try:
+        return max(0, int(value or 0))
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
+def empty_local_activity() -> dict[str, Any]:
+    return {
+        "scope": "none",
+        "historyDays": 0,
+        "totals": {
+            "inputTokens": 0,
+            "cachedInputTokens": 0,
+            "cacheWriteInputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0,
+            "prompts": 0,
+            "sessions": 0,
+        },
+        "daily": [],
+        "models": [],
+    }
 
 
 def finite_number(value: Any) -> float | None:
@@ -182,3 +209,127 @@ def cache_lock(path: Path):
     with os.fdopen(fd, "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         yield lock
+
+
+def cached_account(
+    provider: str,
+    label: str,
+    identity: str,
+    fetch: Callable[[], dict[str, Any]],
+    *,
+    minimum_interval: float = 300,
+) -> dict[str, Any]:
+    """Cache one provider account lookup and respect server backoff.
+
+    ``fetch`` returns the account object (``status``, ``message``, ``plan``,
+    ``limits``, optionally ``usage``). HTTP failures are converted into a
+    cooldown; a 429's ``Retry-After`` is honored exactly.
+    """
+    path = account_cache_path(provider, Path(provider))
+    try:
+        with cache_lock(path):
+            cache = read_cache(path, identity)
+            saved = cache.get("account") if isinstance(cache.get("account"), dict) else {}
+            now = time.time()
+            retry_at = max(
+                finite_number(cache.get("retryAt")) or 0,
+                finite_number(cache.get("serverNotBefore")) or 0,
+            )
+            if retry_at > now:
+                return {
+                    **saved,
+                    "status": saved.get("status", "error"),
+                    "message": cache.get("message") or f"{label} is cooling down.",
+                }
+            if (finite_number(cache.get("nextRequestAt")) or 0) > now:
+                return saved or {
+                    "status": "error",
+                    "message": f"{label} lookup is cooling down.",
+                    "limits": [],
+                }
+            # Reserve the interval before the request so an interrupted process
+            # cannot make the next one repeat it immediately.
+            if not write_cache(
+                path, {**cache, "nextRequestAt": now + minimum_interval}, identity
+            ):
+                return {
+                    **saved,
+                    "status": "error",
+                    "message": f"Cannot save {label}'s request schedule; lookup deferred.",
+                    "limits": saved.get("limits", []),
+                }
+            try:
+                result = fetch()
+            except urllib.error.HTTPError as exc:
+                error_code = exc.code
+                server_not_before = header_retry_at(exc.headers, time.time())
+                if exc.code == 429:
+                    message = f"{label} is rate limited (HTTP 429). Retrying after a cooldown."
+                elif exc.code in (401, 403):
+                    message = f"{label} rejected the API key or login."
+                else:
+                    message = f"{label} lookup returned HTTP {exc.code}."
+                failures = integer(cache.get("failureCount")) + 1
+                retry_at = max(
+                    time.time()
+                    + backoff_seconds(failures, 300 if error_code == 429 else 60),
+                    server_not_before,
+                )
+                if saved:
+                    message += " Showing the last successful data."
+                if error_code == 429:
+                    server_not_before = max(server_not_before, retry_at)
+                write_cache(
+                    path,
+                    {
+                        "account": saved,
+                        "fetchedAt": cache.get("fetchedAt", 0),
+                        "nextRequestAt": max(now + minimum_interval, retry_at),
+                        "retryAt": retry_at,
+                        "serverNotBefore": server_not_before,
+                        "failureCount": failures,
+                        "message": message,
+                    },
+                    identity,
+                )
+                return {**saved, "status": "error", "message": message, "limits": saved.get("limits", [])}
+            except (OSError, ValueError) as exc:
+                failures = integer(cache.get("failureCount")) + 1
+                retry_at = time.time() + backoff_seconds(failures, 60)
+                message = f"{label} lookup failed: {exc}"
+                if saved:
+                    message += " Showing the last successful data."
+                write_cache(
+                    path,
+                    {
+                        "account": saved,
+                        "fetchedAt": cache.get("fetchedAt", 0),
+                        "nextRequestAt": retry_at,
+                        "retryAt": retry_at,
+                        "failureCount": failures,
+                        "message": message,
+                    },
+                    identity,
+                )
+                return {**saved, "status": "error", "message": message, "limits": saved.get("limits", [])}
+            # Cache success, unavailable, and provider-semantic errors alike so
+            # even a misconfigured provider is not hammered.
+            write_cache(
+                path,
+                {
+                    "account": result,
+                    "fetchedAt": now,
+                    "nextRequestAt": now + minimum_interval,
+                },
+                identity,
+            )
+            return result
+    except OSError:
+        cache = read_cache(path, identity)
+        saved = cache.get("account") if isinstance(cache.get("account"), dict) else {}
+        return {
+            **saved,
+            "status": "error",
+            "message": f"{label} lookup is busy; retrying on the next refresh.",
+            "limits": saved.get("limits", []),
+        }

@@ -17,7 +17,10 @@ from typing import Any, Callable
 from .paths import state_dir
 from .providers.claude import collect as collect_claude
 from .providers.codex import collect as collect_codex
+from .providers.gemini import collect as collect_gemini
 from .providers.ollama import collect as collect_ollama
+from .providers.openrouter import collect as collect_openrouter
+from .providers.zai import collect as collect_zai
 
 SCHEMA_VERSION = 1
 DEFAULT_MAX_AGE = 300
@@ -25,7 +28,10 @@ DEFAULT_MAX_AGE = 300
 PROVIDERS: dict[str, tuple[str, Callable[..., dict[str, Any]]]] = {
     "codex": ("Codex", collect_codex),
     "claude": ("Claude Code", collect_claude),
+    "gemini": ("Gemini", collect_gemini),
+    "openrouter": ("OpenRouter", collect_openrouter),
     "ollama": ("Ollama Cloud", collect_ollama),
+    "zai": ("Z.ai", collect_zai),
 }
 
 
@@ -105,7 +111,7 @@ def refresh(
         except Exception as exc:  # one provider must not break the envelope
             record = _error_record(provider, name, exc)
         account = record.get("account") if isinstance(record.get("account"), dict) else {}
-        available[provider] = account.get("status") in ("ok", "unavailable")
+        available[provider] = account.get("status") == "ok"
         records.append(record)
 
     envelope = {

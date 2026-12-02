@@ -34,7 +34,9 @@ SOFTWARE.
 
 ## Provider marks
 
-The provider marks in `plasmoid/package/contents/assets/` (Claude, Codex, and
-Ollama) are sourced from [Simple Icons](https://simpleicons.org/) and used
-under its CC0-1.0 license. Each mark is a trademark of its respective owner and
-is used only to identify the provider.
+The Claude, Codex, Ollama, Gemini, and OpenRouter marks in
+`plasmoid/package/contents/assets/` are sourced from
+[Simple Icons](https://simpleicons.org/) and used under its CC0-1.0 license.
+The Z.ai mark is adapted from [OpenUsage](https://github.com/robinebers/openusage)
+(MIT, Copyright (c) 2026 Robin Ebers). Each mark is a trademark of its
+respective owner and is used only to identify the provider.

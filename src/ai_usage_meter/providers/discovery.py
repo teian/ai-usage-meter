@@ -16,7 +16,7 @@ from pathlib import Path
 
 from .common import USER_AGENT
 
-PROVIDER_ORDER = ("claude", "codex", "ollama")
+PROVIDER_ORDER = ("claude", "codex", "gemini", "ollama")
 
 # A provider is usable when ``auth`` is anything other than "none".
 CLI_AUTH = "oauth"
@@ -150,6 +150,28 @@ def _ollama_server_reachable(timeout: float = 1.0) -> bool:
         return False
 
 
+def _discover_gemini() -> CliLogin:
+    cli = resolve_cli(
+        "gemini",
+        "GEMINI_BIN",
+        (
+            str(Path.home() / ".local/bin/gemini"),
+            str(Path.home() / ".local/share/mise/shims/gemini"),
+            str(Path.home() / ".npm-global/bin/gemini"),
+        ),
+    )
+    base = Path(os.environ.get("GEMINI_CLI_HOME", "").strip() or Path.home()) / ".gemini"
+    for name in ("oauth_creds.json", "gemini-credentials.json"):
+        path = base / name
+        if path.exists():
+            return CliLogin("gemini", cli, path, CLI_AUTH, "Gemini CLI login")
+    if os.environ.get("GEMINI_API_KEY", "").strip():
+        return CliLogin(
+            "gemini", cli, None, API_KEY_AUTH, "GEMINI_API_KEY (quota needs a CLI login)"
+        )
+    return CliLogin("gemini", cli, None, "none", "run `gemini` and sign in")
+
+
 def _discover_ollama() -> CliLogin:
     cli = resolve_cli(
         "ollama",
@@ -178,6 +200,7 @@ def discover_cli_logins() -> dict[str, CliLogin]:
     found = {
         "claude": _discover_claude(),
         "codex": _discover_codex(),
+        "gemini": _discover_gemini(),
         "ollama": _discover_ollama(),
     }
     return {provider: found[provider] for provider in PROVIDER_ORDER}

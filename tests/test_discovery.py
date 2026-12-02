@@ -24,6 +24,9 @@ def isolated_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         "OLLAMA_HOST",
         "OLLAMA_API_KEY",
         "OLLAMA_API_KEY_FILE",
+        "GEMINI_CLI_HOME",
+        "GEMINI_BIN",
+        "GEMINI_API_KEY",
     ):
         monkeypatch.delenv(variable, raising=False)
     monkeypatch.setattr(shutil, "which", lambda name: None)

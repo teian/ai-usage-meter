@@ -3,7 +3,10 @@
 var colors = {
     claude: "#D97757",
     codex: "#10A37F",
-    ollama: "#4B4B4B"
+    gemini: "#4285F4",
+    openrouter: "#8B5CF6",
+    ollama: "#4B4B4B",
+    zai: "#3B82F6"
 }
 
 var fallbackColor = "#7F7F7F"
