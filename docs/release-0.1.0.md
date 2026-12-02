@@ -38,7 +38,9 @@ dialog or in KWallet.
 
 ## Known limitations
 
-- The KDE Store listing is still pending.
+- The KDE Store product [2383311](https://store.kde.org/p/2383311/) is
+  created, but the 0.1.0 archive still needs to be uploaded from a signed-in
+  store session.
 - Claude's usage endpoint can return HTTP 429; the client respects the cooldown
   and keeps the last successful data.
 - Mistral reads the Vibe CLI's undocumented billing routes; those may change.
