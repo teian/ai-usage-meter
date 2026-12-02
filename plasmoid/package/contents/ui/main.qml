@@ -27,7 +27,9 @@ PlasmoidItem {
         refreshNonce++
         // The command writes one snapshot and only hits the provider when the
         // snapshot is older than max-age. A manual refresh uses max-age 0.
-        const maxAge = force ? 0 : 300
+        // 240 s with a 5-minute timer leaves room for timer jitter while still
+        // capping provider lookups at one per five minutes.
+        const maxAge = force ? 0 : 240
         let command = '"' + String(Qt.resolvedUrl("../bin/aum")).replace(/^file:\/\//, "")
             + '" status --json --max-age ' + maxAge
         activeSource = command + " #" + refreshNonce
@@ -102,7 +104,9 @@ PlasmoidItem {
     }
 
     Timer {
-        interval: 60 * 1000
+        // Provider clients have a five-minute floor; there is nothing useful
+        // to fetch more often than that.
+        interval: 5 * 60 * 1000
         repeat: true
         running: true
         onTriggered: root.refresh(false)

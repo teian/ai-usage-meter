@@ -20,7 +20,12 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
 
+from .. import __version__
 from ..paths import cache_dir
+
+USER_AGENT = (
+    f"ai-usage-meter/{__version__} (+https://github.com/teian/ai-usage-meter)"
+)
 
 
 def finite_number(value: Any) -> float | None:

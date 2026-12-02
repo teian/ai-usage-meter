@@ -5,6 +5,10 @@ the machine's ``ollama signin`` key, so no API key is needed. A key from
 ``OLLAMA_API_KEY``, ``OLLAMA_API_KEY_FILE``, or KWallet is only used when the
 local server is unavailable.
 
+This client is deliberately conservative: at most one lookup per
+``MIN_REQUEST_INTERVAL``, a shared lock across processes, exact ``Retry-After``
+handling, and jittered exponential backoff for everything else.
+
 Adapted from ai-usage-widget's ``collector/ollama.py`` (MIT, Copyright (c)
 2026 Dean Perry); see THIRD_PARTY_NOTICES.md.
 """
@@ -23,6 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from .common import (
+    USER_AGENT,
     account_cache_path,
     backoff_seconds,
     cache_lock,
@@ -304,7 +309,7 @@ def fetch_local_json(
     response_headers: dict[str, str] | None = None,
     timeout: float = 5,
 ) -> dict[str, Any]:
-    headers = {"Accept": "application/json"}
+    headers = {"Accept": "application/json", "User-Agent": USER_AGENT}
     if data is not None:
         headers["Content-Type"] = "application/json"
     request = urllib.request.Request(
@@ -367,7 +372,11 @@ def fetch_cloud_balance(
 ) -> list[dict[str, Any]]:
     request = urllib.request.Request(
         BALANCE_ENDPOINT,
-        headers={"Authorization": f"Bearer {key}", "Accept": "application/json"},
+        headers={
+            "Authorization": f"Bearer {key}",
+            "Accept": "application/json",
+            "User-Agent": USER_AGENT,
+        },
     )
     with urllib.request.urlopen(request, timeout=10) as response:
         if response_headers is not None:
@@ -381,7 +390,11 @@ def fetch_cloud_balance(
 def fetch_cloud_usage(key: str) -> dict[str, Any] | None:
     request = urllib.request.Request(
         f"{USAGE_ENDPOINT}?{USAGE_QUERY}",
-        headers={"Authorization": f"Bearer {key}", "Accept": "application/json"},
+        headers={
+            "Authorization": f"Bearer {key}",
+            "Accept": "application/json",
+            "User-Agent": USER_AGENT,
+        },
     )
     try:
         with urllib.request.urlopen(request, timeout=10) as response:

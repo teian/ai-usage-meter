@@ -14,6 +14,8 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
+from .common import USER_AGENT
+
 PROVIDER_ORDER = ("claude", "codex", "ollama")
 
 # A provider is usable when ``auth`` is anything other than "none".
@@ -140,8 +142,9 @@ def _ollama_server_reachable(timeout: float = 1.0) -> bool:
     if "://" not in host:
         host = f"http://{host}"
     url = f"{host.rstrip('/')}/api/version"
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
-        with urllib.request.urlopen(url, timeout=timeout) as response:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
             return response.status == 200
     except (OSError, ValueError, urllib.error.URLError):
         return False

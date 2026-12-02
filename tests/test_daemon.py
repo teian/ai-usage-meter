@@ -92,3 +92,20 @@ def test_cli_status_does_not_refresh_when_asked(
     assert cli.main(["status", "--json", "--no-refresh"]) == 0
 
     assert json.loads(capsys.readouterr().out) == data
+
+
+def test_cli_status_does_not_refresh_a_fresh_snapshot(
+    state_home: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    data = envelope()
+    daemon.write_status(data)
+
+    def unexpected_refresh(*args, **kwargs):
+        raise AssertionError("a fresh snapshot must not trigger a provider lookup")
+
+    monkeypatch.setattr(cli, "refresh", unexpected_refresh)
+
+    assert cli.main(["status", "--json", "--max-age", "300"]) == 0
+    assert json.loads(capsys.readouterr().out) == data

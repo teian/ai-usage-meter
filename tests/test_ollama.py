@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from ai_usage_meter.providers import ollama
+from ai_usage_meter.providers.common import USER_AGENT, header_retry_at
 
 
 def test_included_credits_are_a_percentage() -> None:
@@ -115,6 +116,7 @@ def test_cloud_bearer_key_is_sent(monkeypatch: pytest.MonkeyPatch) -> None:
     limits = ollama.fetch_cloud_balance("secret-key", headers)
 
     assert seen[0].get_header("Authorization") == "Bearer secret-key"
+    assert USER_AGENT in seen[0].headers.values()
     assert limits[0]["detail"] == "$5.00 of $10.00"
 
 
@@ -234,6 +236,35 @@ def test_successful_balance_is_cached_for_five_minutes(
 
     assert first == second
     assert len(calls) == 1
+
+
+def test_retry_after_seconds_is_honored() -> None:
+    now = 1_000_000.0
+    assert header_retry_at({"Retry-After": "120"}, now) == now + 120
+
+
+def test_429_is_not_retried_before_the_deadline(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    calls = {"count": 0}
+
+    def fake_fetch_balance(key, headers=None):
+        calls["count"] += 1
+        raise urllib.error.HTTPError(
+            "http://x", 429, "slow down", {"Retry-After": "120"}, io.BytesIO()
+        )
+
+    monkeypatch.setattr(ollama, "fetch_balance", fake_fetch_balance)
+    home = tmp_path / "ollama-home"
+
+    first = ollama.account_usage(home, False, key="key")
+    assert first["status"] == "error"
+    assert calls["count"] == 1
+
+    second = ollama.account_usage(home, False, key="key")
+    assert second["status"] == "error"
+    assert calls["count"] == 1  # the cooldown prevented a second request
 
 
 def test_429_keeps_the_last_successful_limits(

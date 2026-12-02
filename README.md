@@ -65,9 +65,22 @@ aum status --json --no-refresh     # read the last snapshot only
 ```
 
 Snapshots are written atomically to `$XDG_STATE_HOME/ai-usage-meter/status.json`
-(`0600`). Provider polling has its own five-minute floor, so frequent status
-reads do not hammer an API. A separate long-running daemon is optional for the
-first provider.
+(`0600`). A separate long-running daemon is optional for the first provider.
+
+## Rate limits
+
+Provider clients are deliberately conservative:
+
+- at most one provider lookup per **5 minutes**, shared across applet instances
+  by a file lock;
+- `Retry-After` and rate-limit reset headers are honored exactly; a `429` is
+  never retried before the server's deadline;
+- other failures use exponential backoff with jitter;
+- requests carry a descriptive `User-Agent` and short timeouts.
+
+The applet reads the local snapshot every 5 minutes and only asks a provider to
+refresh when the snapshot is older than 4 minutes. A manual refresh still
+respects the provider's 5-minute floor.
 
 ## KWallet layout
 
