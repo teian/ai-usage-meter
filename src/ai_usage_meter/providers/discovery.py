@@ -16,7 +16,7 @@ from pathlib import Path
 
 from .common import USER_AGENT
 
-PROVIDER_ORDER = ("claude", "codex", "gemini", "ollama")
+PROVIDER_ORDER = ("claude", "codex", "gemini", "mistral", "ollama")
 
 # A provider is usable when ``auth`` is anything other than "none".
 CLI_AUTH = "oauth"
@@ -172,6 +172,32 @@ def _discover_gemini() -> CliLogin:
     return CliLogin("gemini", cli, None, "none", "run `gemini` and sign in")
 
 
+def _discover_mistral() -> CliLogin:
+    cli = resolve_cli(
+        "vibe",
+        "VIBE_BIN",
+        (
+            str(Path.home() / ".local/bin/vibe"),
+            str(Path.home() / ".local/share/mise/shims/vibe"),
+            str(Path.home() / ".npm-global/bin/vibe"),
+        ),
+    )
+    if os.environ.get("MISTRAL_API_KEY", "").strip():
+        return CliLogin("mistral", cli, None, API_KEY_AUTH, "MISTRAL_API_KEY")
+    env_file = (
+        Path(os.environ.get("VIBE_HOME", "").strip() or Path.home() / ".vibe")
+        / ".env"
+    )
+    if env_file.is_file():
+        try:
+            text = env_file.read_text(encoding="utf-8")
+        except OSError:
+            text = ""
+        if "MISTRAL_API_KEY" in text:
+            return CliLogin("mistral", cli, env_file, API_KEY_AUTH, ".vibe/.env")
+    return CliLogin("mistral", cli, None, "none", "set MISTRAL_API_KEY or run `vibe`")
+
+
 def _discover_ollama() -> CliLogin:
     cli = resolve_cli(
         "ollama",
@@ -201,6 +227,7 @@ def discover_cli_logins() -> dict[str, CliLogin]:
         "claude": _discover_claude(),
         "codex": _discover_codex(),
         "gemini": _discover_gemini(),
+        "mistral": _discover_mistral(),
         "ollama": _discover_ollama(),
     }
     return {provider: found[provider] for provider in PROVIDER_ORDER}

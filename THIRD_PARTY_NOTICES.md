@@ -34,7 +34,7 @@ SOFTWARE.
 
 ## Provider marks
 
-The Claude, Codex, Ollama, Gemini, and OpenRouter marks in
+The Claude, Codex, Gemini, Mistral, Ollama, and OpenRouter marks in
 `plasmoid/package/contents/assets/` are sourced from
 [Simple Icons](https://simpleicons.org/) and used under its CC0-1.0 license.
 The Z.ai mark is adapted from [OpenUsage](https://github.com/robinebers/openusage)
