@@ -8,9 +8,12 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import os
 import sys
+from datetime import datetime, timezone
 
+from .daemon import DEFAULT_MAX_AGE, PROVIDERS, is_fresh, read_status, refresh
 from .providers import discover_cli_logins, format_cli_logins
 from .secrets import (
     FileStore,
@@ -48,6 +51,38 @@ async def _backend_info(args: argparse.Namespace) -> int:
 
 async def _providers(args: argparse.Namespace) -> int:
     _print_providers()
+    return 0
+
+
+def _dump(envelope: dict, pretty: bool) -> None:
+    print(
+        json.dumps(
+            envelope,
+            indent=2 if pretty else None,
+            separators=None if pretty else (",", ":"),
+            sort_keys=pretty,
+        )
+    )
+
+
+async def _status(args: argparse.Namespace) -> int:
+    envelope = read_status()
+    if not args.no_refresh and not is_fresh(envelope, args.max_age):
+        envelope = refresh(["ollama"])
+    if envelope is None:
+        envelope = {
+            "schemaVersion": 1,
+            "updatedAt": datetime.now(timezone.utc).isoformat(),
+            "availableProviders": {},
+            "providers": [],
+        }
+    _dump(envelope, args.pretty)
+    return 0
+
+
+async def _refresh(args: argparse.Namespace) -> int:
+    envelope = refresh(list(args.provider or ["ollama"]))
+    _dump(envelope, args.pretty)
     return 0
 
 
@@ -94,6 +129,35 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("providers", help="show provider logins already set up by their CLIs")
     sub.add_parser("selftest", help="write/read/delete a test secret")
 
+    status = sub.add_parser(
+        "status", help="print the usage snapshot, refreshing it when stale"
+    )
+    status.add_argument(
+        "--json", action="store_true", help="JSON output (the contract used by QML)"
+    )
+    status.add_argument("--pretty", action="store_true", help="indent JSON")
+    status.add_argument(
+        "--max-age",
+        type=float,
+        default=DEFAULT_MAX_AGE,
+        help=f"seconds before refreshing (default {DEFAULT_MAX_AGE}; -1 never)",
+    )
+    status.add_argument(
+        "--no-refresh",
+        action="store_true",
+        help="print the last snapshot without fetching",
+    )
+
+    refresh_parser = sub.add_parser("refresh", help="fetch usage and write a snapshot")
+    refresh_parser.add_argument(
+        "--provider",
+        action="append",
+        choices=tuple(PROVIDERS),
+        dest="provider",
+        help="provider to refresh (default: ollama)",
+    )
+    refresh_parser.add_argument("--pretty", action="store_true", help="indent JSON")
+
     secrets = sub.add_parser("secrets", help="inspect stored secrets")
     secrets_sub = secrets.add_subparsers(dest="secrets_command", required=True)
     secrets_sub.add_parser("list", help="list stored keys (never values)")
@@ -107,6 +171,10 @@ def main(argv: list[str] | None = None) -> int:
         coro = _backend_info(args)
     elif args.command == "providers":
         coro = _providers(args)
+    elif args.command == "status":
+        coro = _status(args)
+    elif args.command == "refresh":
+        coro = _refresh(args)
     elif args.command == "selftest" or getattr(args, "secrets_command", None) == "selftest":
         coro = _selftest(args)
     elif getattr(args, "secrets_command", None) == "list":
@@ -116,7 +184,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         return asyncio.run(coro)
-    except (SecretError, KWalletUnavailable) as exc:
+    except (SecretError, KWalletUnavailable, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 

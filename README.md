@@ -53,6 +53,22 @@ AUM_KWALLET_TEST=1 pytest tests/test_kwallet_integration.py
 
 `providers` prints only where the login lives, never the token.
 
+## Usage snapshot
+
+The applet runs one command, which prints the snapshot and refreshes it when it
+is older than the allowed age:
+
+```sh
+aum status --json --max-age 300   # what the applet runs every 60 s
+aum refresh --provider ollama     # fetch now and write the snapshot
+aum status --json --no-refresh     # read the last snapshot only
+```
+
+Snapshots are written atomically to `$XDG_STATE_HOME/ai-usage-meter/status.json`
+(`0600`). Provider polling has its own five-minute floor, so frequent status
+reads do not hammer an API. A separate long-running daemon is optional for the
+first provider.
+
 ## KWallet layout
 
 Secrets that the daemon must own are stored as one UTF-8 JSON blob per account
@@ -76,8 +92,11 @@ for the current user with:
 ./scripts/install.sh
 ```
 
-The current package is a 0.1.0 preview: it installs and appears in the widget
-picker, but the backend connection and provider views are still to come.
+The installer bundles the Python backend into the applet, so no separate pip
+install is needed for the widget. It requires `python3`; the Ollama path uses
+only the standard library. The applet currently supports Ollama Cloud
+end-to-end: compact percentage gauge, plan, included credits, reset time, and
+the last seven days of cost, requests, tokens, and per-model usage.
 
 Build the KDE Store upload archive with:
 
@@ -90,6 +109,7 @@ Submission steps, listing copy, and the required store fields are in
 
 ## Status
 
-Phase 0: secret storage, credential records, CLI diagnostics, and a valid
-Plasma applet/package skeleton. Provider clients, the refresh daemon, and the
-live applet views follow.
+Ollama Cloud is implemented end-to-end: CLI-first credentials (local
+`ollama signin`), balance and plan, seven-day usage, the JSON snapshot
+contract, and the Plasma applet views. Claude Code and Codex provider clients,
+the multi-provider popup, and settings follow.

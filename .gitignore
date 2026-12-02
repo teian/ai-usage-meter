@@ -5,3 +5,5 @@ dist/
 build/
 *.egg-info/
 .pytest_cache/
+plasmoid/package/contents/lib/
+plasmoid/package/contents/bin/

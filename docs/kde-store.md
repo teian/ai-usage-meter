@@ -39,9 +39,9 @@ Planned providers: Claude, Codex, Gemini, Ollama Cloud, OpenRouter, and z.ai.
 Credentials are stored in KWallet; secret material is never written to the
 config file.
 
-**Status: 0.1.0 is an early preview.** The KWallet-backed backend, provider
-clients, and the full applet are under active development. Watch the
-repository for the first feature-complete release.
+**Status: 0.1.0 is an early preview.** Ollama Cloud works end-to-end using an
+existing `ollama signin`; Claude Code, Codex, and settings are under active
+development. Watch the repository for the first feature-complete release.
 
 * Independent project, not affiliated with the providers it reports on.
 * Inspired by OpenUsage (MIT), rebuilt for Linux/KDE.

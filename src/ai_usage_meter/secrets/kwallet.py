@@ -16,11 +16,13 @@ application's wallet entries.
 from __future__ import annotations
 
 import asyncio
-
-from dbus_next import Message, MessageType
-from dbus_next.aio import MessageBus
+from typing import TYPE_CHECKING
 
 from .base import SecretError, SecretStore
+
+if TYPE_CHECKING:  # dbus-next is optional for the bundled, stdlib-only applet.
+    from dbus_next import Message
+    from dbus_next.aio import MessageBus
 
 APP_ID = "aiusagemeter"
 DEFAULT_WALLET = "kdewallet"
@@ -49,6 +51,8 @@ async def _dbus_call(
     signature: str = "",
     body: list | None = None,
 ):
+    from dbus_next import Message, MessageType
+
     reply = await bus.call(
         Message(
             destination=destination,
@@ -100,6 +104,8 @@ class KWalletStore(SecretStore):
     async def is_available() -> bool:
         """True when a KWallet D-Bus service is running or activatable."""
         try:
+            from dbus_next.aio import MessageBus
+
             bus = await MessageBus().connect()
         except Exception:
             return False
@@ -121,6 +127,8 @@ class KWalletStore(SecretStore):
     async def _connect(self) -> None:
         if self._bus is not None:
             return
+        from dbus_next.aio import MessageBus
+
         bus = await MessageBus().connect()
         found = await self._find_service(bus)
         if found is None:

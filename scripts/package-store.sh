@@ -10,6 +10,8 @@ project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 package_dir="$project_dir/plasmoid/package"
 dist_dir="$project_dir/dist"
 
+"$project_dir/scripts/bundle.sh"
+
 version=$(python3 -I -c '
 import json, sys
 with open(sys.argv[1], encoding="utf-8") as handle:
