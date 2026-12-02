@@ -3,11 +3,24 @@
 store.kde.org has no supported publishing API; the product is created and
 updated through the web form. The steps below are the whole flow.
 
+## Existing product
+
+The product already exists: <https://store.kde.org/p/2383311/> (created
+2026-12-02). It currently has **Files (0)**; the 0.1.0 archive still needs to
+be uploaded. The signed-in edit page is
+<https://store.kde.org/p/2383311/edit/>; the files step is
+`#add-product-form-t-2`.
+
+The automation browser is not signed in, so the upload must be done from a
+logged-in browser session. Everything else — product, title, category, source,
+license, logo — is already in place.
+
 ## Product facts
 
 | Field | Value |
 | --- | --- |
-| Store URL to open | <https://store.kde.org/product/add> |
+| Edit URL | <https://store.kde.org/p/2383311/edit/> |
+| Product ID | `2383311` |
 | Title | `AI Usage Meter` |
 | Category | **Plasma 6 Applets** (category id `706`) |
 | Version | `0.1.0` (must match `KPlugin.Version` in `plasmoid/package/metadata.json`) |
@@ -40,14 +53,14 @@ reuses the logins already stored by the Claude Code, Codex, Gemini, and Ollama
 CLIs; Mistral, OpenRouter, and z.AI take an API key. Secret material is never
 written to the config file.
 
-**Status: 0.1.0 is an early preview.** Claude, Codex, Gemini, and Ollama use
-the logins already stored by their CLIs; Mistral, OpenRouter, and z.AI use an
-API key. Settings are under active development. Watch the
-repository for the first feature-complete release.
+The 0.1.0 release includes the multi-provider panel widget, settings for
+provider selection and refresh interval, KWallet key storage, and
+rate-limit-aware refresh behavior.
 
 * Independent project, not affiliated with the providers it reports on.
 * Inspired by OpenUsage (MIT), rebuilt for Linux/KDE.
 * Source: https://github.com/teian/ai-usage-meter
+* Release: https://github.com/teian/ai-usage-meter/releases/tag/v0.1.0
 ```
 
 ## Steps
@@ -56,17 +69,16 @@ repository for the first feature-complete release.
    account (GitHub, Codeberg, or Google sign-in also works). Creating content
    requires one login; the browser may bounce through `opendesktop.org`, which
    is expected.
-2. Open <https://store.kde.org/product/add>.
+2. Open <https://store.kde.org/p/2383311/edit/> (the product already exists).
 3. Step 1 — category: **Plasma 6 Applets** (`706`).
 4. Step 2 — details: title, description above, version `0.1.0`, MIT license,
    source URL, original work, and the logo PNG.
-5. Step 3 — files: optional for a name reservation. To publish the preview
-   now, upload `dist/ai-usage-meter-0.1.0.plasmoid` and keep the same version
-   string. If the wizard insists on a file, upload it; otherwise the listing
-   can stay fileless until the first real release.
-6. Submit. Allow a few minutes; the product appears in Plasma's *Get New
+5. Step 3 — files: upload `dist/ai-usage-meter-0.1.0.plasmoid`, version
+   `0.1.0`. Give the file a short description such as
+   `Plasma 6 applet, bundled Python backend`.
+6. Save. Allow a few minutes; the product appears in Plasma's *Get New
    Widgets* after the store's cache refreshes.
-7. Copy the resulting `https://store.kde.org/p/<id>/` URL into `README.md`.
+7. Add the product URL (`https://store.kde.org/p/2383311/`) to `README.md`.
 
 ## Updating later
 
@@ -76,9 +88,7 @@ update through *Get New Widgets*.
 
 ## Notes
 
-- The wizard may require a downloadable file before it finishes. If it does,
-  either upload the built preview package or stop and publish once the first
-  working release exists. A fileless listing still reserves the name but gives
-  visitors nothing to download.
+- The product exists but has no downloadable file yet. Uploading the archive
+  is the step that makes it usable from *Get New Widgets*.
 - The name was checked against all 2,190 Plasma 6 products on 2026-12-02 and is
   free. "AI Usage", "AI Usage Monitor", and "AI Usage Widget" are taken.
