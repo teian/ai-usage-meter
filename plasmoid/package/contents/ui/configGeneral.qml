@@ -5,8 +5,13 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasma5support as Plasma5Support
 
-Kirigami.FormLayout {
+Controls.ScrollView {
     id: config
+
+    contentWidth: availableWidth
+    contentHeight: formLayout.implicitHeight + Kirigami.Units.largeSpacing * 2
+    clip: true
+    background: null
 
     property alias cfg_refreshMinutes: refresh.value
     property alias cfg_defaultProviderIndex: defaultProvider.currentIndex
@@ -58,137 +63,149 @@ Kirigami.FormLayout {
         property int value: 0
     }
 
-    Kirigami.Heading {
-        text: i18n("Providers")
-        level: 2
-        Kirigami.FormData.isSection: true
-    }
+    Kirigami.FormLayout {
+        id: formLayout
+        x: Kirigami.Units.largeSpacing
+        y: Kirigami.Units.largeSpacing
+        width: Math.max(0, config.availableWidth - Kirigami.Units.largeSpacing * 2)
 
-    Controls.CheckBox {
-        id: enableCodex
-        text: i18n("Codex — uses the Codex CLI login")
-    }
+        Kirigami.Heading {
+            text: i18n("Providers")
+            level: 2
+            Kirigami.FormData.isSection: true
+        }
 
-    Controls.CheckBox {
-        id: enableClaude
-        text: i18n("Claude — uses the Claude Code CLI login")
-    }
+        Controls.CheckBox {
+            id: enableCodex
+            text: i18n("Codex — uses the Codex CLI login")
+        }
 
-    Controls.CheckBox {
-        id: enableGemini
-        text: i18n("Gemini — uses the Gemini CLI login")
-    }
+        Controls.CheckBox {
+            id: enableClaude
+            text: i18n("Claude — uses the Claude Code CLI login")
+        }
 
-    Controls.CheckBox {
-        id: enableMistral
-        text: i18n("Mistral — API key")
-    }
+        Controls.CheckBox {
+            id: enableGemini
+            text: i18n("Gemini — uses the Gemini CLI login")
+        }
 
-    Controls.CheckBox {
-        id: enableOpenRouter
-        text: i18n("OpenRouter — API key")
-    }
+        Controls.CheckBox {
+            id: enableMistral
+            text: i18n("Mistral — API key")
+        }
 
-    Controls.CheckBox {
-        id: enableOllama
-        text: i18n("Ollama — ollama signin or API key")
-    }
+        Controls.CheckBox {
+            id: enableOpenRouter
+            text: i18n("OpenRouter — API key")
+        }
 
-    Controls.CheckBox {
-        id: enableZai
-        text: i18n("z.AI — API key")
-    }
+        Controls.CheckBox {
+            id: enableOllama
+            text: i18n("Ollama — ollama signin or API key")
+        }
 
-    Controls.Label {
-        Layout.fillWidth: true
-        text: i18n("Claude, Codex, and Gemini use the logins stored by their CLIs. OpenRouter, z.AI, and Mistral use an API key; Ollama prefers ollama signin.")
-        font: Kirigami.Theme.smallFont
-        color: Kirigami.Theme.disabledTextColor
-        wrapMode: Text.Wrap
-    }
+        Controls.CheckBox {
+            id: enableZai
+            text: i18n("z.AI — API key")
+        }
 
-    Kirigami.Heading {
-        text: i18n("Panel")
-        level: 2
-        Kirigami.FormData.isSection: true
-    }
+        Controls.Label {
+            Layout.fillWidth: true
+            text: i18n("Claude, Codex, and Gemini use the logins stored by their CLIs. OpenRouter, z.AI, and Mistral use an API key; Ollama prefers ollama signin.")
+            font: Kirigami.Theme.smallFont
+            color: Kirigami.Theme.disabledTextColor
+            wrapMode: Text.Wrap
+        }
 
-    Controls.ComboBox {
-        id: defaultProvider
-        Kirigami.FormData.label: i18n("Default provider:")
-        model: [
-            i18n("Codex"),
-            i18n("Claude"),
-            i18n("Gemini"),
-            i18n("Mistral"),
-            i18n("OpenRouter"),
-            i18n("Ollama"),
-            i18n("z.AI")
-        ]
-    }
+        Kirigami.Heading {
+            text: i18n("Panel")
+            level: 2
+            Kirigami.FormData.isSection: true
+        }
 
-    Controls.SpinBox {
-        id: refresh
-        Kirigami.FormData.label: i18n("Refresh interval:")
-        from: 5
-        to: 60
-        editable: true
-        textFromValue: (value) => i18np("%1 minute", "%1 minutes", value)
-        valueFromText: (text) => parseInt(text)
-    }
+        Controls.ComboBox {
+            id: defaultProvider
+            Kirigami.FormData.label: i18n("Default provider:")
+            model: [
+                i18n("Codex"),
+                i18n("Claude"),
+                i18n("Gemini"),
+                i18n("Mistral"),
+                i18n("OpenRouter"),
+                i18n("Ollama"),
+                i18n("z.AI")
+            ]
+        }
 
-    Controls.Label {
-        Layout.fillWidth: true
-        text: i18n("Providers are polled at most once per five minutes.")
-        font: Kirigami.Theme.smallFont
-        color: Kirigami.Theme.disabledTextColor
-        wrapMode: Text.Wrap
-    }
+        Controls.SpinBox {
+            id: refresh
+            Kirigami.FormData.label: i18n("Refresh interval:")
+            from: 5
+            to: 60
+            editable: true
+            textFromValue: (value) => i18np("%1 minute", "%1 minutes", value)
+            valueFromText: (text) => parseInt(text)
+        }
 
-    Kirigami.Heading {
-        text: i18n("API keys")
-        level: 2
-        Kirigami.FormData.isSection: true
-    }
+        Controls.Label {
+            Layout.fillWidth: true
+            text: i18n("Providers are polled at most once per five minutes.")
+            font: Kirigami.Theme.smallFont
+            color: Kirigami.Theme.disabledTextColor
+            wrapMode: Text.Wrap
+        }
 
-    Controls.Button {
-        Kirigami.FormData.label: i18n("OpenRouter:")
-        text: i18n("Store in KWallet…")
-        onClicked: config.storeKey("openrouter", "OpenRouter API key")
-    }
+        Kirigami.Heading {
+            text: i18n("API keys")
+            level: 2
+            Kirigami.FormData.isSection: true
+        }
 
-    Controls.Button {
-        Kirigami.FormData.label: i18n("z.AI:")
-        text: i18n("Store in KWallet…")
-        onClicked: config.storeKey("zai", "z.AI API key")
-    }
+        ColumnLayout {
+            Layout.fillWidth: true
+            Kirigami.FormData.label: i18n("Store in KWallet:")
+            spacing: Kirigami.Units.smallSpacing
 
-    Controls.Button {
-        Kirigami.FormData.label: i18n("Mistral:")
-        text: i18n("Store in KWallet…")
-        onClicked: config.storeKey("mistral", "Mistral API key")
-    }
+            Repeater {
+                model: [
+                    { name: i18n("OpenRouter"), provider: "openrouter", prompt: "OpenRouter API key" },
+                    { name: i18n("z.AI"), provider: "zai", prompt: "z.AI API key" },
+                    { name: i18n("Mistral"), provider: "mistral", prompt: "Mistral API key" },
+                    { name: i18n("Ollama"), provider: "ollama", prompt: "Ollama API key" }
+                ]
+                delegate: RowLayout {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    spacing: Kirigami.Units.smallSpacing
 
-    Controls.Button {
-        Kirigami.FormData.label: i18n("Ollama:")
-        text: i18n("Store in KWallet…")
-        onClicked: config.storeKey("ollama", "Ollama API key")
-    }
+                    Controls.Label {
+                        Layout.fillWidth: true
+                        text: modelData.name
+                    }
+                    Controls.Button {
+                        text: i18n("Set Key…")
+                        onClicked: config.storeKey(modelData.provider, modelData.prompt)
+                    }
+                }
+            }
 
-    Controls.Label {
-        Layout.fillWidth: true
-        visible: config.keyMessage.length > 0
-        text: config.keyMessage
-        font: Kirigami.Theme.smallFont
-        color: Kirigami.Theme.disabledTextColor
-        wrapMode: Text.Wrap
-    }
+            Controls.Label {
+                Layout.fillWidth: true
+                visible: config.keyMessage.length > 0
+                text: config.keyMessage
+                font: Kirigami.Theme.smallFont
+                color: Kirigami.Theme.disabledTextColor
+                wrapMode: Text.Wrap
+            }
+        }
 
-    Controls.Label {
-        Layout.fillWidth: true
-        text: i18n("The Ollama key is only needed when this machine is not signed in with ollama signin. API keys are stored in the AI Usage Meter folder in KWallet.")
-        font: Kirigami.Theme.smallFont
-        color: Kirigami.Theme.disabledTextColor
-        wrapMode: Text.Wrap
+        Controls.Label {
+            Layout.fillWidth: true
+            text: i18n("The Ollama key is only needed when this machine is not signed in with ollama signin. Keys are stored in the AI Usage Meter folder in KWallet.")
+            font: Kirigami.Theme.smallFont
+            color: Kirigami.Theme.disabledTextColor
+            wrapMode: Text.Wrap
+        }
     }
 }
