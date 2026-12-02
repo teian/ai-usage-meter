@@ -63,51 +63,63 @@ Controls.ScrollView {
         property int value: 0
     }
 
-    Kirigami.FormLayout {
+    ColumnLayout {
         id: formLayout
         x: Kirigami.Units.largeSpacing
         y: Kirigami.Units.largeSpacing
         width: Math.max(0, config.availableWidth - Kirigami.Units.largeSpacing * 2)
+        spacing: Kirigami.Units.largeSpacing
 
         Kirigami.Heading {
             text: i18n("Providers")
             level: 2
-            Kirigami.FormData.isSection: true
         }
 
-        Controls.CheckBox {
-            id: enableCodex
-            text: i18n("Codex — uses the Codex CLI login")
-        }
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
 
-        Controls.CheckBox {
-            id: enableClaude
-            text: i18n("Claude — uses the Claude Code CLI login")
-        }
+            Controls.CheckBox {
+                id: enableCodex
+                Layout.fillWidth: true
+                text: i18n("Codex — CLI login")
+            }
 
-        Controls.CheckBox {
-            id: enableGemini
-            text: i18n("Gemini — uses the Gemini CLI login")
-        }
+            Controls.CheckBox {
+                id: enableClaude
+                Layout.fillWidth: true
+                text: i18n("Claude — CLI login")
+            }
 
-        Controls.CheckBox {
-            id: enableMistral
-            text: i18n("Mistral — API key")
-        }
+            Controls.CheckBox {
+                id: enableGemini
+                Layout.fillWidth: true
+                text: i18n("Gemini — CLI login")
+            }
 
-        Controls.CheckBox {
-            id: enableOpenRouter
-            text: i18n("OpenRouter — API key")
-        }
+            Controls.CheckBox {
+                id: enableMistral
+                Layout.fillWidth: true
+                text: i18n("Mistral — API key")
+            }
 
-        Controls.CheckBox {
-            id: enableOllama
-            text: i18n("Ollama — ollama signin or API key")
-        }
+            Controls.CheckBox {
+                id: enableOpenRouter
+                Layout.fillWidth: true
+                text: i18n("OpenRouter — API key")
+            }
 
-        Controls.CheckBox {
-            id: enableZai
-            text: i18n("z.AI — API key")
+            Controls.CheckBox {
+                id: enableOllama
+                Layout.fillWidth: true
+                text: i18n("Ollama — signin or API key")
+            }
+
+            Controls.CheckBox {
+                id: enableZai
+                Layout.fillWidth: true
+                text: i18n("z.AI — API key")
+            }
         }
 
         Controls.Label {
@@ -121,51 +133,69 @@ Controls.ScrollView {
         Kirigami.Heading {
             text: i18n("Panel")
             level: 2
-            Kirigami.FormData.isSection: true
         }
 
-        Controls.ComboBox {
-            id: defaultProvider
-            Kirigami.FormData.label: i18n("Default provider:")
-            model: [
-                i18n("Codex"),
-                i18n("Claude"),
-                i18n("Gemini"),
-                i18n("Mistral"),
-                i18n("OpenRouter"),
-                i18n("Ollama"),
-                i18n("z.AI")
-            ]
-        }
-
-        Controls.SpinBox {
-            id: refresh
-            Kirigami.FormData.label: i18n("Refresh interval:")
-            from: 5
-            to: 60
-            editable: true
-            textFromValue: (value) => i18np("%1 minute", "%1 minutes", value)
-            valueFromText: (text) => parseInt(text)
-        }
-
-        Controls.Label {
+        ColumnLayout {
             Layout.fillWidth: true
-            text: i18n("Providers are polled at most once per five minutes.")
-            font: Kirigami.Theme.smallFont
-            color: Kirigami.Theme.disabledTextColor
-            wrapMode: Text.Wrap
+            spacing: Kirigami.Units.smallSpacing
+
+            Controls.Label {
+                text: i18n("Default provider:")
+                font.weight: Font.DemiBold
+            }
+
+            Controls.ComboBox {
+                id: defaultProvider
+                Layout.fillWidth: true
+                model: [
+                    i18n("Codex"),
+                    i18n("Claude"),
+                    i18n("Gemini"),
+                    i18n("Mistral"),
+                    i18n("OpenRouter"),
+                    i18n("Ollama"),
+                    i18n("z.AI")
+                ]
+            }
+
+            Controls.Label {
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                text: i18n("Refresh interval:")
+                font.weight: Font.DemiBold
+            }
+
+            Controls.SpinBox {
+                id: refresh
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 10
+                from: 5
+                to: 60
+                editable: true
+                textFromValue: (value) => i18np("%1 minute", "%1 minutes", value)
+                valueFromText: (text) => parseInt(text)
+            }
+
+            Controls.Label {
+                Layout.fillWidth: true
+                text: i18n("Providers are polled at most once per five minutes.")
+                font: Kirigami.Theme.smallFont
+                color: Kirigami.Theme.disabledTextColor
+                wrapMode: Text.Wrap
+            }
         }
 
         Kirigami.Heading {
             text: i18n("API keys")
             level: 2
-            Kirigami.FormData.isSection: true
         }
 
         ColumnLayout {
             Layout.fillWidth: true
-            Kirigami.FormData.label: i18n("Store in KWallet:")
             spacing: Kirigami.Units.smallSpacing
+
+            Controls.Label {
+                text: i18n("Store in KWallet:")
+                font.weight: Font.DemiBold
+            }
 
             Repeater {
                 model: [
@@ -198,14 +228,15 @@ Controls.ScrollView {
                 color: Kirigami.Theme.disabledTextColor
                 wrapMode: Text.Wrap
             }
-        }
 
-        Controls.Label {
-            Layout.fillWidth: true
-            text: i18n("The Ollama key is only needed when this machine is not signed in with ollama signin. Keys are stored in the AI Usage Meter folder in KWallet.")
-            font: Kirigami.Theme.smallFont
-            color: Kirigami.Theme.disabledTextColor
-            wrapMode: Text.Wrap
+            Controls.Label {
+                Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                text: i18n("The Ollama key is only needed when this machine is not signed in with ollama signin. Keys are stored in the AI Usage Meter folder in KWallet.")
+                font: Kirigami.Theme.smallFont
+                color: Kirigami.Theme.disabledTextColor
+                wrapMode: Text.Wrap
+            }
         }
     }
 }
