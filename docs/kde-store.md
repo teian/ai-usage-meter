@@ -58,8 +58,10 @@ repository for the first feature-complete release.
 3. Step 1 — category: **Plasma 6 Applets** (`706`).
 4. Step 2 — details: title, description above, version `0.1.0`, MIT license,
    source URL, original work, and the logo PNG.
-5. Step 3 — files: upload `dist/ai-usage-meter-0.1.0.plasmoid`. Mark the file
-   as the Plasma 6 package and keep the same version string.
+5. Step 3 — files: optional for a name reservation. To publish the preview
+   now, upload `dist/ai-usage-meter-0.1.0.plasmoid` and keep the same version
+   string. If the wizard insists on a file, upload it; otherwise the listing
+   can stay fileless until the first real release.
 6. Submit. Allow a few minutes; the product appears in Plasma's *Get New
    Widgets* after the store's cache refreshes.
 7. Copy the resulting `https://store.kde.org/p/<id>/` URL into `README.md`.
@@ -72,8 +74,9 @@ update through *Get New Widgets*.
 
 ## Notes
 
-- A product with no downloadable file can reserve the name, but it gives
-  visitors a dead listing. Prefer uploading the preview package with the
-  initial submission.
+- The wizard may require a downloadable file before it finishes. If it does,
+  either upload the built preview package or stop and publish once the first
+  working release exists. A fileless listing still reserves the name but gives
+  visitors nothing to download.
 - The name was checked against all 2,190 Plasma 6 products on 2026-12-02 and is
   free. "AI Usage", "AI Usage Monitor", and "AI Usage Widget" are taken.
