@@ -36,6 +36,23 @@ def finite_number(value: Any) -> float | None:
         return None
 
 
+def local_date(value: Any, fallback_mtime: float) -> str:
+    try:
+        if isinstance(value, (int, float)):
+            stamp = value / 1000 if value > 10_000_000_000 else value
+            return datetime.fromtimestamp(stamp).astimezone().date().isoformat()
+        if value:
+            return (
+                datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+                .astimezone()
+                .date()
+                .isoformat()
+            )
+    except (ValueError, OverflowError, OSError):
+        pass
+    return datetime.fromtimestamp(fallback_mtime).astimezone().date().isoformat()
+
+
 def http_timestamp(value: str) -> float | None:
     try:
         stamp = parsedate_to_datetime(value)

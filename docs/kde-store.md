@@ -35,13 +35,15 @@ Paste this into the store's description field:
 AI Usage Meter shows your AI coding subscription usage directly in the Plasma
 panel: session and weekly limits, credits, balances, and reset times.
 
-Planned providers: Claude, Codex, Gemini, Ollama Cloud, OpenRouter, and z.ai.
+Providers: Claude Code, Codex, and Ollama Cloud. Gemini, OpenRouter, and z.ai
+are planned.
 Credentials are stored in KWallet; secret material is never written to the
 config file.
 
-**Status: 0.1.0 is an early preview.** Ollama Cloud works end-to-end using an
-existing `ollama signin`; Claude Code, Codex, and settings are under active
-development. Watch the repository for the first feature-complete release.
+**Status: 0.1.0 is an early preview.** Claude Code, Codex, and Ollama Cloud
+work end-to-end using the logins already stored by their CLIs. Settings and
+more providers are under active development. Watch the repository for the
+first feature-complete release.
 
 * Independent project, not affiliated with the providers it reports on.
 * Inspired by OpenUsage (MIT), rebuilt for Linux/KDE.

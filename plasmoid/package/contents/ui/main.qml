@@ -10,7 +10,10 @@ PlasmoidItem {
     id: root
 
     property var providers: []
-    readonly property var record: providers.length > 0 ? providers[0] : null
+    property int selectedIndex: 0
+    readonly property var record: providers.length > 0
+        ? providers[Math.min(selectedIndex, providers.length - 1)]
+        : null
     property string errorText: ""
     property bool refreshing: false
     property string lastUpdatedAt: ""
@@ -25,7 +28,7 @@ PlasmoidItem {
         refreshing = true
         errorText = ""
         refreshNonce++
-        // The command writes one snapshot and only hits the provider when the
+        // The command writes one snapshot and only hits a provider when the
         // snapshot is older than max-age. A manual refresh uses max-age 0.
         // 240 s with a 5-minute timer leaves room for timer jitter while still
         // capping provider lookups at one per five minutes.
@@ -51,44 +54,68 @@ PlasmoidItem {
             providers = result.providers || []
             lastUpdatedAt = result.updatedAt
                 || (providers.length > 0 ? providers[0].updatedAt || "" : "")
+            if (selectedIndex >= providers.length)
+                selectedIndex = 0
             if (providers.length === 0)
-                errorText = i18n("No Ollama Cloud data was returned.")
+                errorText = i18n("No AI CLI logins were found.")
         } catch (error) {
             errorText = i18n("The usage command returned invalid data: %1", error.toString())
         }
     }
 
     Plasmoid.icon: "applications-internet"
-    Plasmoid.status: record || errorText ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.PassiveStatus
-    toolTipMainText: i18n("Ollama Cloud")
+    Plasmoid.status: record || errorText
+        ? PlasmaCore.Types.ActiveStatus
+        : PlasmaCore.Types.PassiveStatus
+    toolTipMainText: i18n("AI Usage Meter")
     toolTipSubText: root.record && root.record.account && root.record.account.limits.length > 0
-        ? i18n("%1% used · %2",
-               Math.round(root.record.account.limits[0].usedPercent),
-               root.record.account.limits[0].detail || "")
+        ? i18n("%1 · %2% used",
+               root.record.provider.name,
+               Math.round(root.record.account.limits[0].usedPercent))
         : (root.errorText || i18n("No usage data yet"))
 
     compactRepresentation: Item {
-        implicitWidth: gauge.implicitWidth + Kirigami.Units.smallSpacing * 2
-        implicitHeight: Math.max(Kirigami.Units.gridUnit, gauge.implicitHeight)
+        implicitWidth: row.implicitWidth + Kirigami.Units.smallSpacing * 2
+        implicitHeight: Math.max(Kirigami.Units.gridUnit, row.implicitHeight)
 
-        ProviderGauge {
-            id: gauge
+        RowLayout {
+            id: row
             anchors.centerIn: parent
-            provider: root.record
-            popupOpen: root.expanded
-            onActivated: root.expanded = true
+            spacing: Kirigami.Units.smallSpacing
+
+            Kirigami.Icon {
+                visible: root.providers.length === 0
+                source: "applications-internet"
+                implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                implicitHeight: Kirigami.Units.iconSizes.smallMedium
+            }
+
+            Repeater {
+                model: root.providers
+                delegate: ProviderGauge {
+                    required property var modelData
+                    required property int index
+                    provider: modelData
+                    popupOpen: root.expanded
+                    onActivated: {
+                        root.selectedIndex = index
+                        root.expanded = true
+                    }
+                }
+            }
         }
     }
 
     fullRepresentation: UsageView {
         record: root.record
         providers: root.providers
-        selectedIndex: 0
+        selectedIndex: root.selectedIndex
         errorText: root.errorText
         refreshing: root.refreshing
         lastUpdatedAt: root.lastUpdatedAt
         gaugeLimitPreferences: ({})
         onRefreshRequested: root.refresh(true)
+        onProviderRequested: (index) => root.selectedIndex = index
     }
 
     Plasma5Support.DataSource {

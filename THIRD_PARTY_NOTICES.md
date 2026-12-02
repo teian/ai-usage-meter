@@ -34,7 +34,7 @@ SOFTWARE.
 
 ## Provider marks
 
-The Ollama mark in `plasmoid/package/contents/assets/ollama.svg` is sourced
-from [Simple Icons](https://simpleicons.org/) and used under its CC0-1.0
-license. Ollama is a trademark of its respective owner; the mark is used only
-to identify the provider.
+The provider marks in `plasmoid/package/contents/assets/` (Claude, Codex, and
+Ollama) are sourced from [Simple Icons](https://simpleicons.org/) and used
+under its CC0-1.0 license. Each mark is a trademark of its respective owner and
+is used only to identify the provider.

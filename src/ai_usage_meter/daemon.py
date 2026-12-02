@@ -15,12 +15,16 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .paths import state_dir
+from .providers.claude import collect as collect_claude
+from .providers.codex import collect as collect_codex
 from .providers.ollama import collect as collect_ollama
 
 SCHEMA_VERSION = 1
 DEFAULT_MAX_AGE = 300
 
 PROVIDERS: dict[str, tuple[str, Callable[..., dict[str, Any]]]] = {
+    "codex": ("Codex", collect_codex),
+    "claude": ("Claude Code", collect_claude),
     "ollama": ("Ollama Cloud", collect_ollama),
 }
 
@@ -88,7 +92,7 @@ def refresh(
     skip_remote: bool = False,
 ) -> dict[str, Any]:
     """Collect the requested providers and write one atomic snapshot."""
-    selected = providers or ["ollama"]
+    selected = providers or list(PROVIDERS)
     records: list[dict[str, Any]] = []
     available: dict[str, bool] = {}
     for provider in selected:

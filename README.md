@@ -59,13 +59,14 @@ The applet runs one command, which prints the snapshot and refreshes it when it
 is older than the allowed age:
 
 ```sh
-aum status --json --max-age 300   # what the applet runs every 60 s
-aum refresh --provider ollama     # fetch now and write the snapshot
-aum status --json --no-refresh     # read the last snapshot only
+aum status --json --max-age 240   # what the applet runs every 5 minutes
+aum refresh                       # fetch all providers and write the snapshot
+aum refresh --provider claude     # fetch one provider
+aum status --json --no-refresh    # read the last snapshot only
 ```
 
 Snapshots are written atomically to `$XDG_STATE_HOME/ai-usage-meter/status.json`
-(`0600`). A separate long-running daemon is optional for the first provider.
+(`0600`). A separate long-running daemon is optional.
 
 ## Rate limits
 
@@ -106,10 +107,19 @@ for the current user with:
 ```
 
 The installer bundles the Python backend into the applet, so no separate pip
-install is needed for the widget. It requires `python3`; the Ollama path uses
-only the standard library. The applet currently supports Ollama Cloud
-end-to-end: compact percentage gauge, plan, included credits, reset time, and
-the last seven days of cost, requests, tokens, and per-model usage.
+install is needed for the widget. It requires `python3`.
+
+The applet supports all three providers end-to-end:
+
+- **Claude Code** — subscription windows, scoped limits, usage credits, plan,
+  reset times, and local seven-day token activity.
+- **Codex** — subscription windows from `codex app-server`, plan, reset times,
+  and local seven-day token activity.
+- **Ollama Cloud** — included credits or legacy windows, plan, reset time, and
+  account-wide seven-day cost, requests, tokens, and per-model usage.
+
+Each provider gets a compact panel gauge; the popup switches between providers
+and shows only the sections that provider actually has.
 
 Build the KDE Store upload archive with:
 
@@ -122,7 +132,7 @@ Submission steps, listing copy, and the required store fields are in
 
 ## Status
 
-Ollama Cloud is implemented end-to-end: CLI-first credentials (local
-`ollama signin`), balance and plan, seven-day usage, the JSON snapshot
-contract, and the Plasma applet views. Claude Code and Codex provider clients,
-the multi-provider popup, and settings follow.
+Claude Code, Codex, and Ollama Cloud are implemented end-to-end with
+CLI-first credentials, rate-limit-aware polling, the JSON snapshot contract,
+and the multi-provider Plasma applet. Settings (enable/disable providers,
+refresh interval) and additional providers (Gemini, OpenRouter, z.ai) follow.

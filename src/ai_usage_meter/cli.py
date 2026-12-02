@@ -68,7 +68,7 @@ def _dump(envelope: dict, pretty: bool) -> None:
 async def _status(args: argparse.Namespace) -> int:
     envelope = read_status()
     if not args.no_refresh and not is_fresh(envelope, args.max_age):
-        envelope = refresh(["ollama"])
+        envelope = refresh()
     if envelope is None:
         envelope = {
             "schemaVersion": 1,
@@ -81,7 +81,7 @@ async def _status(args: argparse.Namespace) -> int:
 
 
 async def _refresh(args: argparse.Namespace) -> int:
-    envelope = refresh(list(args.provider or ["ollama"]))
+    envelope = refresh(list(args.provider or PROVIDERS))
     _dump(envelope, args.pretty)
     return 0
 
