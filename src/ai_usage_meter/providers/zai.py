@@ -16,7 +16,7 @@ from .keys import configured_key
 
 SCHEMA_VERSION = 1
 PROVIDER_ID = "zai"
-NAME = "Z.ai"
+NAME = "z.AI"
 ICON = "applications-internet"
 QUOTA_URL = "https://api.z.ai/api/monitor/usage/quota/limit"
 SUBSCRIPTION_URL = "https://api.z.ai/api/biz/subscription/list"

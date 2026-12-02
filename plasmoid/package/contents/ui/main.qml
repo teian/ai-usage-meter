@@ -145,7 +145,6 @@ PlasmoidItem {
         errorText: root.errorText
         refreshing: root.refreshing
         lastUpdatedAt: root.lastUpdatedAt
-        gaugeLimitPreferences: ({})
         onRefreshRequested: root.refresh(true)
         onProviderRequested: (index) => root.selectedIndex = index
     }

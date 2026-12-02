@@ -4,7 +4,6 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.extras as PlasmaExtras
 import "ProviderTheme.js" as ProviderTheme
-import "ProviderLimits.js" as ProviderLimits
 
 PlasmaExtras.Representation {
     id: view
@@ -15,11 +14,10 @@ PlasmaExtras.Representation {
     required property string errorText
     required property bool refreshing
     required property string lastUpdatedAt
-    required property var gaugeLimitPreferences
     signal refreshRequested()
     signal providerRequested(int index)
 
-    implicitWidth: Kirigami.Units.gridUnit * 23
+    implicitWidth: Kirigami.Units.gridUnit * 30
     // Track the tallest content height seen this session so switching between
     // providers with different amounts of content (models, limits) doesn't
     // resize the popup on every tab change - it only grows to fit, never shrinks.
@@ -192,16 +190,14 @@ PlasmaExtras.Representation {
                             required property var modelData
                             required property int index
                             Layout.fillWidth: true
+                            leftPadding: Kirigami.Units.smallSpacing / 2
+                            rightPadding: Kirigami.Units.smallSpacing / 2
                             highlighted: index === view.selectedIndex
                             onClicked: view.providerRequested(index)
                             contentItem: RowLayout {
                                 PlasmaComponents.Label {
-                                    readonly property var providerLimit: ProviderLimits.selectedLimit(
-                                        modelData, view.gaugeLimitPreferences[modelData.provider.id] || 0)
                                     Layout.fillWidth: true
-                                    text: providerLimit
-                                        ? i18n("%1 · %2%", modelData.provider.name, Math.round(providerLimit.usedPercent))
-                                        : modelData.provider.name
+                                    text: modelData.provider.name
                                     elide: Text.ElideRight
                                     font.pixelSize: Kirigami.Theme.smallFont.pixelSize
                                     font.weight: index === view.selectedIndex ? Font.DemiBold : Font.Normal

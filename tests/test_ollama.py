@@ -211,7 +211,7 @@ def test_collect_returns_the_provider_record(monkeypatch: pytest.MonkeyPatch, tm
 
     assert record["provider"] == {
         "id": "ollama",
-        "name": "Ollama Cloud",
+        "name": "Ollama",
         "icon": "applications-internet",
     }
     assert record["account"]["plan"] == "pro"

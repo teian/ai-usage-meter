@@ -28,12 +28,12 @@ DEFAULT_MAX_AGE = 300
 
 PROVIDERS: dict[str, tuple[str, Callable[..., dict[str, Any]]]] = {
     "codex": ("Codex", collect_codex),
-    "claude": ("Claude Code", collect_claude),
+    "claude": ("Claude", collect_claude),
     "gemini": ("Gemini", collect_gemini),
     "mistral": ("Mistral", collect_mistral),
     "openrouter": ("OpenRouter", collect_openrouter),
-    "ollama": ("Ollama Cloud", collect_ollama),
-    "zai": ("Z.ai", collect_zai),
+    "ollama": ("Ollama", collect_ollama),
+    "zai": ("z.AI", collect_zai),
 }
 
 

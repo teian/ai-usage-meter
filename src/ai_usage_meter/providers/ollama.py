@@ -617,7 +617,7 @@ def collect(
         "schemaVersion": SCHEMA_VERSION,
         "provider": {
             "id": "ollama",
-            "name": "Ollama Cloud",
+            "name": "Ollama",
             "icon": "applications-internet",
         },
         "updatedAt": datetime.now(timezone.utc).isoformat(),

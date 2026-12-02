@@ -35,14 +35,14 @@ Paste this into the store's description field:
 AI Usage Meter shows your AI coding subscription usage directly in the Plasma
 panel: session and weekly limits, credits, balances, and reset times.
 
-Providers: Claude Code, Codex, Gemini, Mistral, Ollama Cloud, OpenRouter, and
-Z.ai. It reuses the logins already stored by the Claude Code, Codex, Gemini,
-and Ollama CLIs; Mistral, OpenRouter, and Z.ai take an API key. Secret material
-is never written to the config file.
+Providers: Claude, Codex, Gemini, Mistral, Ollama, OpenRouter, and z.AI. It
+reuses the logins already stored by the Claude Code, Codex, Gemini, and Ollama
+CLIs; Mistral, OpenRouter, and z.AI take an API key. Secret material is never
+written to the config file.
 
-**Status: 0.1.0 is an early preview.** Claude Code, Codex, Gemini, and Ollama
-Cloud use the logins already stored by their CLIs; Mistral, OpenRouter, and
-Z.ai use an API key. Settings are under active development. Watch the
+**Status: 0.1.0 is an early preview.** Claude, Codex, Gemini, and Ollama use
+the logins already stored by their CLIs; Mistral, OpenRouter, and z.AI use an
+API key. Settings are under active development. Watch the
 repository for the first feature-complete release.
 
 * Independent project, not affiliated with the providers it reports on.

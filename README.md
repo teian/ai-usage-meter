@@ -39,15 +39,15 @@ Setup should not require logging in twice. For each provider, in order:
 
 | Provider | Primary source |
 | --- | --- |
-| Claude Code | `~/.claude/.credentials.json`; honors `CLAUDE_CONFIG_DIR` and `CLAUDE_SECURESTORAGE_CONFIG_DIR` |
+| Claude | `~/.claude/.credentials.json`; honors `CLAUDE_CONFIG_DIR` and `CLAUDE_SECURESTORAGE_CONFIG_DIR` |
 | Codex | `codex app-server`, using the login in `~/.codex/auth.json`; honors `CODEX_HOME` |
 | Gemini | `~/.gemini/oauth_creds.json` from the Gemini CLI Google login; honors `GEMINI_CLI_HOME` |
 | Mistral | `MISTRAL_API_KEY`, `$VIBE_HOME/.env` (Vibe CLI), or a KWallet entry; needs the `see_org_inference_usage` key permission |
-| Ollama Cloud | local Ollama server `/api/balance` and `/api/me` after `ollama signin`; a bearer key is only a fallback |
+| Ollama | local Ollama server `/api/balance` and `/api/me` after `ollama signin`; a bearer key is only a fallback |
 | OpenRouter | `OPENROUTER_API_KEY`, `OPENROUTER_API_KEY_FILE`, or a KWallet entry |
-| Z.ai | `ZAI_API_KEY` (also `Z_AI_API_KEY`, `ZHIPUAI_API_KEY`), a key file, or a KWallet entry |
+| z.AI | `ZAI_API_KEY` (also `Z_AI_API_KEY`, `ZHIPUAI_API_KEY`), a key file, or a KWallet entry |
 
-OpenRouter, Z.ai, and Mistral have no login to reuse beyond an API key. Store
+OpenRouter, z.AI, and Mistral have no login to reuse beyond an API key. Store
 their keys in KWallet under the `AI Usage Meter` folder as
 `openrouter-api-key`, `zai-api-key`, and `mistral-api-key` (legacy folder
 `ai-usage` is also read). Gemini API keys cannot read subscription quota, so
@@ -137,18 +137,18 @@ install is needed for the widget. It requires `python3`.
 
 The applet supports all seven providers end-to-end:
 
-- **Claude Code** — subscription windows, scoped limits, usage credits, plan,
+- **Claude** — subscription windows, scoped limits, usage credits, plan,
   reset times, and local seven-day token activity.
 - **Codex** — subscription windows from `codex app-server`, plan, reset times,
   and local seven-day token activity.
 - **Gemini** — Code Assist quota buckets per model, plan, and reset times.
 - **Mistral** — Vibe & Studio and API monthly allowances, plan, reset time,
   and a pay-as-you-go marker.
-- **Ollama Cloud** — included credits or legacy windows, plan, reset time, and
+- **Ollama** — included credits or legacy windows, plan, reset time, and
   account-wide seven-day cost, requests, tokens, and per-model usage.
 - **OpenRouter** — credits, key limit, budget, free-request quota, and 30-day
   activity by day and model.
-- **Z.ai** — GLM Coding Plan session and weekly windows, web-search quota,
+- **z.AI** — GLM Coding Plan session and weekly windows, web-search quota,
   plan, and reset times.
 
 Each active provider gets a compact panel gauge; the popup switches between all
@@ -167,7 +167,7 @@ Submission steps, listing copy, and the required store fields are in
 
 ## Status
 
-Claude Code, Codex, Gemini, Mistral, Ollama Cloud, OpenRouter, and Z.ai are
+Claude, Codex, Gemini, Mistral, Ollama, OpenRouter, and z.AI are
 implemented end-to-end with CLI-first credentials, rate-limit-aware polling,
 the JSON snapshot contract, and the multi-provider Plasma applet. Settings
 (enable/disable providers, refresh interval) and packaging polish follow.

@@ -569,7 +569,7 @@ def collect(
         "schemaVersion": SCHEMA_VERSION,
         "provider": {
             "id": "claude",
-            "name": "Claude Code",
+            "name": "Claude",
             "icon": "applications-development",
         },
         "updatedAt": datetime.now(timezone.utc).isoformat(),
