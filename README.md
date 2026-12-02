@@ -9,6 +9,13 @@ UserNotifications) are replaced with their KDE equivalents.
 AI Usage Meter is an independent project, not affiliated with OpenUsage.
 Source code: <https://github.com/teian/ai-usage-meter>.
 
+## Releases
+
+The first release is **0.1.0**:
+<https://github.com/teian/ai-usage-meter/releases/tag/v0.1.0>. Download
+`ai-usage-meter-0.1.0.plasmoid` from the assets and install it with
+`kpackagetool6`, or install the Python package from the attached wheel/sdist.
+
 **Name availability (checked 2026-12-02):**
 
 - KDE Store: exact name free. I scanned all 2,190 product names in the Plasma 6
