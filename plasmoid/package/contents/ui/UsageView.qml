@@ -35,6 +35,8 @@ PlasmaExtras.Representation {
     readonly property bool hasLocalActivity: !!record && record.localActivity.daily.length > 0
     readonly property var cloudUsage: record && record.account && record.account.usage ? record.account.usage : null
     readonly property var usageTotals: cloudUsage ? cloudUsage.totals : ({ costUsd: 0, requests: 0, tokens: 0 })
+    readonly property var primaryLimit: record && record.account && record.account.limits
+        && record.account.limits.length > 0 ? record.account.limits[0] : null
     // Some providers report spend and tokens without a request count.
     readonly property bool showRequests: Number(usageTotals.requests) > 0
     readonly property string usageSince: cloudUsage && cloudUsage.daily.length
@@ -135,9 +137,15 @@ PlasmaExtras.Representation {
                     PlasmaComponents.Label {
                         readonly property string planText: view.record && view.record.account.plan
                             ? i18n("%1 plan", view.planLabel(view.record.account.plan)) : ""
+                        readonly property string usedText: view.primaryLimit
+                            ? i18n("%1% used", Math.round(view.primaryLimit.usedPercent)) : ""
                         readonly property string updateText: view.updatedLabel(view.lastUpdatedAt)
-                        text: planText && updateText ? i18n("%1 · %2", planText, updateText)
-                            : planText || updateText || i18n("Local activity")
+                        text: {
+                            const parts = [planText, usedText, updateText].filter(function (part) {
+                                return part.length > 0
+                            })
+                            return parts.length > 0 ? parts.join(" · ") : i18n("Local activity")
+                        }
                         color: Kirigami.Theme.disabledTextColor
                     }
                 }
