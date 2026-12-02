@@ -9,9 +9,14 @@ import org.kde.plasma.plasma5support as Plasma5Support
 PlasmoidItem {
     id: root
 
+    // Must match the ComboBox order in configGeneral.qml.
+    readonly property var providerIds: [
+        "codex", "claude", "gemini", "mistral", "openrouter", "ollama", "zai"
+    ]
+    readonly property string defaultProvider:
+        providerIds[plasmoid.configuration.defaultProviderIndex] || "ollama"
     property var providers: []
     property int selectedIndex: 0
-    property string defaultProvider: "ollama"
     property bool selectionInitialized: false
     readonly property var record: providers.length > 0
         ? providers[Math.min(selectedIndex, providers.length - 1)]
@@ -26,21 +31,51 @@ PlasmoidItem {
     property int refreshNonce: 0
     property string activeSource: ""
 
+    function enabledProviderIds() {
+        const configuration = plasmoid.configuration
+        const ids = []
+        if (configuration.enableCodex !== false) ids.push("codex")
+        if (configuration.enableClaude !== false) ids.push("claude")
+        if (configuration.enableGemini !== false) ids.push("gemini")
+        if (configuration.enableMistral !== false) ids.push("mistral")
+        if (configuration.enableOpenRouter !== false) ids.push("openrouter")
+        if (configuration.enableOllama !== false) ids.push("ollama")
+        if (configuration.enableZai !== false) ids.push("zai")
+        return ids
+    }
+
+    function applySettings() {
+        selectionInitialized = false
+        refresh(true)
+    }
+
     function refresh(force) {
         if (activeSource) {
             executable.disconnectSource(activeSource)
             activeSource = ""
+        }
+        const ids = enabledProviderIds()
+        if (ids.length === 0) {
+            providers = []
+            selectedIndex = 0
+            selectionInitialized = false
+            refreshing = false
+            errorText = i18n("Enable a provider in the settings.")
+            return
         }
         refreshing = true
         errorText = ""
         refreshNonce++
         // The command writes one snapshot and only hits a provider when the
         // snapshot is older than max-age. A manual refresh uses max-age 0.
-        // 240 s with a 5-minute timer leaves room for timer jitter while still
-        // capping provider lookups at one per five minutes.
-        const maxAge = force ? 0 : 240
+        // The timer runs one minute after the configured age so timer jitter
+        // cannot skip a refresh.
+        const minutes = Math.max(5, Number(plasmoid.configuration.refreshMinutes) || 5)
+        const maxAge = force ? 0 : Math.max(60, minutes * 60 - 60)
         let command = '"' + String(Qt.resolvedUrl("../bin/aum")).replace(/^file:\/\//, "")
             + '" status --json --max-age ' + maxAge
+        for (var i = 0; i < ids.length; i++)
+            command += " --provider " + ids[i]
         activeSource = command + " #" + refreshNonce
         executable.connectSource(activeSource)
     }
@@ -80,7 +115,7 @@ PlasmoidItem {
             if (selectedIndex >= providers.length)
                 selectedIndex = 0
             if (providers.length === 0)
-                errorText = i18n("No AI CLI logins were found.")
+                errorText = i18n("No enabled AI tools were found.")
         } catch (error) {
             errorText = i18n("The usage command returned invalid data: %1", error.toString())
         }
@@ -164,10 +199,28 @@ PlasmoidItem {
     Timer {
         // Provider clients have a five-minute floor; there is nothing useful
         // to fetch more often than that.
-        interval: 5 * 60 * 1000
+        interval: Math.max(5, Number(plasmoid.configuration.refreshMinutes) || 5) * 60 * 1000
         repeat: true
         running: true
         onTriggered: root.refresh(false)
+    }
+
+    Connections {
+        target: plasmoid.configuration
+        function onEnableCodexChanged() { root.applySettings() }
+        function onEnableClaudeChanged() { root.applySettings() }
+        function onEnableGeminiChanged() { root.applySettings() }
+        function onEnableMistralChanged() { root.applySettings() }
+        function onEnableOpenRouterChanged() { root.applySettings() }
+        function onEnableOllamaChanged() { root.applySettings() }
+        function onEnableZaiChanged() { root.applySettings() }
+        function onDefaultProviderIndexChanged() {
+            root.selectedIndex = 0
+            root.selectionInitialized = false
+            root.refresh(false)
+        }
+        function onRefreshMinutesChanged() { root.refresh(false) }
+        function onKeyVersionChanged() { root.refresh(true) }
     }
 
     Component.onCompleted: root.refresh(false)

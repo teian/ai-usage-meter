@@ -100,6 +100,26 @@ def kwallet_entry(entry: str, folders: tuple[str, ...] = KWALLET_FOLDERS) -> str
     return ""
 
 
+def store_kwallet_entry(
+    entry: str, value: str, folder: str = KWALLET_FOLDERS[0]
+) -> bool:
+    """Write an API key through ``kwallet-query`` without putting it in argv."""
+    query = kwallet_query_path()
+    if not query or not value:
+        return False
+    try:
+        result = subprocess.run(
+            [query, "-w", entry, "-f", folder, kwallet_wallet()],
+            input=value + "\n",
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return result.returncode == 0
+
+
 def configured_key(
     env_vars: tuple[str, ...],
     file_env: str | None = None,

@@ -156,6 +156,19 @@ providers and shows only the sections that provider actually has. Providers
 without a usable login stay out of the panel row but remain in the popup with
 the setup hint.
 
+Right-click the applet and choose **Configure AI Usage Meter** to:
+
+- enable or disable each provider;
+- choose the provider shown in the compact panel gauge;
+- set the refresh interval (5–60 minutes);
+- store OpenRouter, z.AI, Mistral, or Ollama API keys in KWallet.
+
+The same keys can be written from a terminal, reading the secret from stdin:
+
+```sh
+printf '%s\n' "$OPENROUTER_API_KEY" | aum key set openrouter
+```
+
 Build the KDE Store upload archive with:
 
 ```sh

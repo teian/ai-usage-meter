@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 
 from .daemon import DEFAULT_MAX_AGE, PROVIDERS, is_fresh, read_status, refresh
 from .providers import discover_cli_logins, format_cli_logins
+from .providers.keys import store_kwallet_entry
 from .secrets import (
     FileStore,
     KWalletStore,
@@ -24,6 +25,12 @@ from .secrets import (
 )
 
 _SELFTEST_KEY = "__selftest__"
+_KEY_ENTRIES = {
+    "openrouter": "openrouter-api-key",
+    "zai": "zai-api-key",
+    "mistral": "mistral-api-key",
+    "ollama": "ollama-api-key",
+}
 
 
 def _print_providers() -> None:
@@ -66,15 +73,32 @@ def _dump(envelope: dict, pretty: bool) -> None:
 
 
 async def _status(args: argparse.Namespace) -> int:
+    selected = args.provider or None
     envelope = read_status()
     if not args.no_refresh and not is_fresh(envelope, args.max_age):
-        envelope = refresh()
+        envelope = refresh(selected)
     if envelope is None:
         envelope = {
             "schemaVersion": 1,
             "updatedAt": datetime.now(timezone.utc).isoformat(),
             "availableProviders": {},
             "providers": [],
+        }
+    if selected:
+        wanted = set(selected)
+        envelope = {
+            **envelope,
+            "providers": [
+                provider
+                for provider in envelope.get("providers", [])
+                if isinstance(provider, dict)
+                and (provider.get("provider") or {}).get("id") in wanted
+            ],
+            "availableProviders": {
+                key: value
+                for key, value in envelope.get("availableProviders", {}).items()
+                if key in wanted
+            },
         }
     _dump(envelope, args.pretty)
     return 0
@@ -83,6 +107,18 @@ async def _status(args: argparse.Namespace) -> int:
 async def _refresh(args: argparse.Namespace) -> int:
     envelope = refresh(list(args.provider or PROVIDERS))
     _dump(envelope, args.pretty)
+    return 0
+
+
+async def _key_set(args: argparse.Namespace) -> int:
+    value = sys.stdin.read().strip()
+    if not value:
+        print("error: no API key was provided on stdin", file=sys.stderr)
+        return 2
+    if not store_kwallet_entry(_KEY_ENTRIES[args.name], value):
+        print("error: could not save the API key in KWallet", file=sys.stderr)
+        return 1
+    print(f"Saved the {args.name} API key in KWallet.")
     return 0
 
 
@@ -147,6 +183,13 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="print the last snapshot without fetching",
     )
+    status.add_argument(
+        "--provider",
+        action="append",
+        choices=tuple(PROVIDERS),
+        dest="provider",
+        help="limit the output to this provider (repeatable)",
+    )
 
     refresh_parser = sub.add_parser("refresh", help="fetch usage and write a snapshot")
     refresh_parser.add_argument(
@@ -154,9 +197,16 @@ def build_parser() -> argparse.ArgumentParser:
         action="append",
         choices=tuple(PROVIDERS),
         dest="provider",
-        help="provider to refresh (default: ollama)",
+        help="provider to refresh (default: all)",
     )
     refresh_parser.add_argument("--pretty", action="store_true", help="indent JSON")
+
+    key = sub.add_parser("key", help="store provider API keys in KWallet")
+    key_sub = key.add_subparsers(dest="key_command", required=True)
+    key_set = key_sub.add_parser(
+        "set", help="read an API key from stdin and store it in KWallet"
+    )
+    key_set.add_argument("name", choices=tuple(_KEY_ENTRIES))
 
     secrets = sub.add_parser("secrets", help="inspect stored secrets")
     secrets_sub = secrets.add_subparsers(dest="secrets_command", required=True)
@@ -175,6 +225,8 @@ def main(argv: list[str] | None = None) -> int:
         coro = _status(args)
     elif args.command == "refresh":
         coro = _refresh(args)
+    elif args.command == "key" and getattr(args, "key_command", None) == "set":
+        coro = _key_set(args)
     elif args.command == "selftest" or getattr(args, "secrets_command", None) == "selftest":
         coro = _selftest(args)
     elif getattr(args, "secrets_command", None) == "list":

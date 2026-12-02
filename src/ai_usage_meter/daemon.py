@@ -101,8 +101,16 @@ def refresh(
 ) -> dict[str, Any]:
     """Collect the requested providers and write one atomic snapshot."""
     selected = providers or list(PROVIDERS)
-    records: list[dict[str, Any]] = []
-    available: dict[str, bool] = {}
+    existing = read_status() or {}
+    merged: dict[str, dict[str, Any]] = {}
+    for record in existing.get("providers", []):
+        if not isinstance(record, dict):
+            continue
+        provider = record.get("provider") if isinstance(record.get("provider"), dict) else {}
+        provider_id = provider.get("id")
+        if isinstance(provider_id, str) and provider_id:
+            merged[provider_id] = record
+
     for provider in selected:
         entry = PROVIDERS.get(provider)
         if entry is None:
@@ -112,9 +120,18 @@ def refresh(
             record = collector(skip_remote=skip_remote)
         except Exception as exc:  # one provider must not break the envelope
             record = _error_record(provider, name, exc)
+        merged[provider] = record
+
+    order = [provider for provider in PROVIDERS if provider in merged]
+    order += [provider for provider in merged if provider not in PROVIDERS]
+    records = [merged[provider] for provider in order]
+    available: dict[str, bool] = {}
+    for record in records:
+        provider = record.get("provider") if isinstance(record.get("provider"), dict) else {}
         account = record.get("account") if isinstance(record.get("account"), dict) else {}
-        available[provider] = account.get("status") == "ok"
-        records.append(record)
+        provider_id = provider.get("id")
+        if isinstance(provider_id, str) and provider_id:
+            available[provider_id] = account.get("status") == "ok"
 
     envelope = {
         "schemaVersion": SCHEMA_VERSION,

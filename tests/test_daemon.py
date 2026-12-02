@@ -94,6 +94,70 @@ def test_cli_status_does_not_refresh_when_asked(
     assert json.loads(capsys.readouterr().out) == data
 
 
+def test_refresh_preserves_providers_it_did_not_query(
+    state_home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    now = datetime.now(timezone.utc).isoformat()
+    daemon.write_status(
+        {
+            "schemaVersion": 1,
+            "updatedAt": now,
+            "availableProviders": {"codex": True},
+            "providers": [
+                {
+                    "schemaVersion": 1,
+                    "provider": {"id": "codex", "name": "Codex"},
+                    "account": {"status": "ok", "limits": []},
+                }
+            ],
+        }
+    )
+
+    def collect(*, skip_remote: bool = False) -> dict:
+        return {
+            "schemaVersion": 1,
+            "provider": {"id": "test", "name": "Test"},
+            "account": {"status": "ok", "limits": []},
+        }
+
+    monkeypatch.setitem(daemon.PROVIDERS, "test", ("Test", collect))
+
+    result = daemon.refresh(["test"])
+
+    assert [record["provider"]["id"] for record in result["providers"]] == [
+        "codex",
+        "test",
+    ]
+
+
+def test_cli_status_filters_to_requested_providers(
+    state_home: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    daemon.write_status(
+        {
+            "schemaVersion": 1,
+            "updatedAt": datetime.now(timezone.utc).isoformat(),
+            "availableProviders": {"codex": True, "ollama": True},
+            "providers": [
+                {
+                    "provider": {"id": "codex", "name": "Codex"},
+                    "account": {"status": "ok", "limits": []},
+                },
+                {
+                    "provider": {"id": "ollama", "name": "Ollama"},
+                    "account": {"status": "ok", "limits": []},
+                },
+            ],
+        }
+    )
+
+    assert cli.main(["status", "--json", "--no-refresh", "--provider", "ollama"]) == 0
+
+    output = json.loads(capsys.readouterr().out)
+    assert [record["provider"]["id"] for record in output["providers"]] == ["ollama"]
+    assert output["availableProviders"] == {"ollama": True}
+
+
 def test_cli_status_does_not_refresh_a_fresh_snapshot(
     state_home: Path,
     monkeypatch: pytest.MonkeyPatch,
