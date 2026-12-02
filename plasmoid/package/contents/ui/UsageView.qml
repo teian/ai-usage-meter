@@ -195,17 +195,37 @@ PlasmaExtras.Representation {
                     Repeater {
                         model: view.providers
                         delegate: PlasmaComponents.ItemDelegate {
+                            id: providerTab
                             required property var modelData
                             required property int index
                             Layout.fillWidth: true
-                            leftPadding: Kirigami.Units.smallSpacing / 2
-                            rightPadding: Kirigami.Units.smallSpacing / 2
+                            leftPadding: Kirigami.Units.smallSpacing
+                            rightPadding: Kirigami.Units.smallSpacing
+                            topPadding: Kirigami.Units.smallSpacing / 2
+                            bottomPadding: Kirigami.Units.smallSpacing / 2
                             highlighted: index === view.selectedIndex
                             onClicked: view.providerRequested(index)
+                            background: Rectangle {
+                                radius: Kirigami.Units.cornerRadius
+                                color: providerTab.highlighted
+                                    ? Kirigami.Theme.highlightColor
+                                    : providerTab.hovered
+                                        ? Qt.rgba(Kirigami.Theme.highlightColor.r,
+                                                  Kirigami.Theme.highlightColor.g,
+                                                  Kirigami.Theme.highlightColor.b, 0.18)
+                                        : Qt.rgba(Kirigami.Theme.textColor.r,
+                                                  Kirigami.Theme.textColor.g,
+                                                  Kirigami.Theme.textColor.b, 0.07)
+                                border.width: providerTab.highlighted ? 0 : 1
+                                border.color: Qt.rgba(Kirigami.Theme.textColor.r,
+                                                      Kirigami.Theme.textColor.g,
+                                                      Kirigami.Theme.textColor.b, 0.12)
+                            }
                             contentItem: RowLayout {
                                 PlasmaComponents.Label {
                                     Layout.fillWidth: true
                                     text: modelData.provider.name
+                                    horizontalAlignment: Text.AlignHCenter
                                     elide: Text.ElideRight
                                     font.pixelSize: Kirigami.Theme.smallFont.pixelSize
                                     font.weight: index === view.selectedIndex ? Font.DemiBold : Font.Normal
