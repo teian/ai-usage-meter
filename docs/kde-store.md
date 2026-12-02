@@ -63,6 +63,26 @@ rate-limit-aware refresh behavior.
 * Release: https://github.com/teian/ai-usage-meter/releases/tag/v0.1.0
 ```
 
+## Changelog (store)
+
+In the product's **Changelog** step use the title `Version 0.1.0` and paste
+the text from
+[kde-store-changelog-0.1.0.md](kde-store-changelog-0.1.0.md):
+
+```markdown
+Initial release.
+
+- Plasma 6 panel applet with a compact usage gauge and provider popup.
+- Supports Codex, Claude, Gemini, Mistral, Ollama Cloud, OpenRouter, and z.AI.
+- Reuses existing CLI logins first; API keys can be stored in KWallet.
+- Shows allowances, reset times, credits, balances, and local/account activity.
+- Settings for provider selection, default provider, refresh interval, and
+  KWallet keys.
+- Conservative refresh behavior: five-minute minimum per provider,
+  Retry-After handling, and backoff.
+- Requires Plasma 6 and python3. The Python backend is bundled in the .plasmoid.
+```
+
 ## Steps
 
 1. Sign in at <https://store.kde.org/> with a KDE Identity / OpenDesktop
