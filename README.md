@@ -7,6 +7,7 @@ for Linux/KDE — macOS pieces (AppKit status item, Keychain, Sparkle,
 UserNotifications) are replaced with their KDE equivalents.
 
 AI Usage Meter is an independent project, not affiliated with OpenUsage.
+Source code: <https://github.com/teian/ai-usage-meter>.
 
 **Name availability (checked 2026-12-02):**
 

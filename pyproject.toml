@@ -23,6 +23,11 @@ dev = [
 ai-usage-meter = "ai_usage_meter.cli:main"
 aum = "ai_usage_meter.cli:main"
 
+[project.urls]
+Homepage = "https://github.com/teian/ai-usage-meter"
+Repository = "https://github.com/teian/ai-usage-meter"
+Issues = "https://github.com/teian/ai-usage-meter/issues"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/ai_usage_meter"]
 
