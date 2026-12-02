@@ -46,7 +46,29 @@ ai-usage-meter selftest        # round-trip a temporary secret
 AUM_KWALLET_TEST=1 pytest tests/test_kwallet_integration.py
 ```
 
+## Plasma applet
+
+The Plasma 6 applet package lives in `plasmoid/package`. Install or upgrade it
+for the current user with:
+
+```sh
+./scripts/install.sh
+```
+
+The current package is a 0.1.0 preview: it installs and appears in the widget
+picker, but the backend connection and provider views are still to come.
+
+Build the KDE Store upload archive with:
+
+```sh
+./scripts/package-store.sh
+```
+
+Submission steps, listing copy, and the required store fields are in
+[docs/kde-store.md](docs/kde-store.md).
+
 ## Status
 
-Phase 0: secret storage, credential records, and CLI diagnostics. Provider
-clients, the refresh daemon, the Plasma applet, and packaging follow.
+Phase 0: secret storage, credential records, CLI diagnostics, and a valid
+Plasma applet/package skeleton. Provider clients, the refresh daemon, and the
+live applet views follow.

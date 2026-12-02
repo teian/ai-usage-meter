@@ -1,0 +1,79 @@
+# KDE Store submission
+
+store.kde.org has no supported publishing API; the product is created and
+updated through the web form. The steps below are the whole flow.
+
+## Product facts
+
+| Field | Value |
+| --- | --- |
+| Store URL to open | <https://store.kde.org/product/add> |
+| Title | `AI Usage Meter` |
+| Category | **Plasma 6 Applets** (category id `706`) |
+| Version | `0.1.0` (must match `KPlugin.Version` in `plasmoid/package/metadata.json`) |
+| License | MIT |
+| Original / modification | Original |
+| Source code | `https://github.com/teian/ai-usage-meter` |
+| Homepage | `https://github.com/teian/ai-usage-meter` |
+| Logo | `assets/ai-usage-meter-512.png` |
+| Upload file | `dist/ai-usage-meter-0.1.0.plasmoid` (built by `scripts/package-store.sh`) |
+
+Build the upload archive first:
+
+```sh
+./scripts/package-store.sh
+```
+
+The archive root must be the contents of `plasmoid/package/` (`metadata.json`
+at the root), not the directory itself. The script does this correctly.
+
+## Listing description
+
+Paste this into the store's description field:
+
+```markdown
+AI Usage Meter shows your AI coding subscription usage directly in the Plasma
+panel: session and weekly limits, credits, balances, and reset times.
+
+Planned providers: Claude, Codex, Gemini, Ollama Cloud, OpenRouter, and z.ai.
+Credentials are stored in KWallet; secret material is never written to the
+config file.
+
+**Status: 0.1.0 is an early preview.** The KWallet-backed backend, provider
+clients, and the full applet are under active development. Watch the
+repository for the first feature-complete release.
+
+* Independent project, not affiliated with the providers it reports on.
+* Inspired by OpenUsage (MIT), rebuilt for Linux/KDE.
+* Source: https://github.com/teian/ai-usage-meter
+```
+
+## Steps
+
+1. Sign in at <https://store.kde.org/> with a KDE Identity / OpenDesktop
+   account (GitHub, Codeberg, or Google sign-in also works). Creating content
+   requires one login; the browser may bounce through `opendesktop.org`, which
+   is expected.
+2. Open <https://store.kde.org/product/add>.
+3. Step 1 — category: **Plasma 6 Applets** (`706`).
+4. Step 2 — details: title, description above, version `0.1.0`, MIT license,
+   source URL, original work, and the logo PNG.
+5. Step 3 — files: upload `dist/ai-usage-meter-0.1.0.plasmoid`. Mark the file
+   as the Plasma 6 package and keep the same version string.
+6. Submit. Allow a few minutes; the product appears in Plasma's *Get New
+   Widgets* after the store's cache refreshes.
+7. Copy the resulting `https://store.kde.org/p/<id>/` URL into `README.md`.
+
+## Updating later
+
+Open the product, upload the new `.plasmoid`, bump `KPlugin.Version` before
+building, and add a short changelog entry. Existing installations discover the
+update through *Get New Widgets*.
+
+## Notes
+
+- A product with no downloadable file can reserve the name, but it gives
+  visitors a dead listing. Prefer uploading the preview package with the
+  initial submission.
+- The name was checked against all 2,190 Plasma 6 products on 2026-12-02 and is
+  free. "AI Usage", "AI Usage Monitor", and "AI Usage Widget" are taken.

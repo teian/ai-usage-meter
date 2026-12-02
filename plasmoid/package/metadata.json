@@ -1,0 +1,16 @@
+{
+  "KPlugin": {
+    "Authors": [{ "Name": "Frank Gehann", "Email": "fg@fgehann.de" }],
+    "Category": "System Information",
+    "Description": "Session and weekly AI subscription usage, credits, and reset times in your Plasma panel.",
+    "Icon": "office-chart-line",
+    "Id": "com.github.teian.aiusagemeter",
+    "License": "MIT",
+    "Name": "AI Usage Meter",
+    "Version": "0.1.0",
+    "Website": "https://github.com/teian/ai-usage-meter",
+    "BugReportUrl": "https://github.com/teian/ai-usage-meter/issues"
+  },
+  "KPackageStructure": "Plasma/Applet",
+  "X-Plasma-API-Minimum-Version": "6.0"
+}
