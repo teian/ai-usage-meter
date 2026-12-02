@@ -70,8 +70,12 @@ PlasmoidItem {
                 || (providers.length > 0 ? providers[0].updatedAt || "" : "")
             if (!selectionInitialized && providers.length > 0) {
                 const index = providerIndex(defaultProvider)
-                selectedIndex = index >= 0 ? index : 0
-                selectionInitialized = true
+                // Wait for the default provider to appear instead of locking
+                // onto index 0 from an early, partial snapshot.
+                if (index >= 0) {
+                    selectedIndex = index
+                    selectionInitialized = true
+                }
             }
             if (selectedIndex >= providers.length)
                 selectedIndex = 0
