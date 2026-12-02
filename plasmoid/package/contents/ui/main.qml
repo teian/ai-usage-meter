@@ -78,36 +78,43 @@ PlasmoidItem {
                Math.round(root.record.account.limits[0].usedPercent))
         : (root.errorText || i18n("No usage data yet"))
 
+    // The panel may be full, so show one gauge for the selected provider (or
+    // the first provider that has limits). The popup still lists all of them.
+    readonly property var compactRecord: {
+        if (root.record && root.record.account && root.record.account.limits
+                && root.record.account.limits.length > 0)
+            return root.record
+        return root.activeProviders.length > 0 ? root.activeProviders[0] : null
+    }
+
     compactRepresentation: Item {
-        implicitWidth: row.implicitWidth + Kirigami.Units.smallSpacing * 2
-        implicitHeight: Math.max(Kirigami.Units.gridUnit, row.implicitHeight)
+        implicitWidth: Kirigami.Units.iconSizes.medium + Kirigami.Units.smallSpacing * 2
+        implicitHeight: Math.max(Kirigami.Units.gridUnit, Kirigami.Units.iconSizes.medium)
 
-        RowLayout {
-            id: row
+        Kirigami.Icon {
+            visible: root.compactRecord === null
             anchors.centerIn: parent
-            spacing: Kirigami.Units.smallSpacing
+            source: "applications-internet"
+            implicitWidth: Kirigami.Units.iconSizes.smallMedium
+            implicitHeight: Kirigami.Units.iconSizes.smallMedium
+        }
 
-            Kirigami.Icon {
-                visible: root.activeProviders.length === 0
-                source: "applications-internet"
-                implicitWidth: Kirigami.Units.iconSizes.smallMedium
-                implicitHeight: Kirigami.Units.iconSizes.smallMedium
-            }
-
-            Repeater {
-                model: root.providers
-                delegate: ProviderGauge {
-                    required property var modelData
-                    required property int index
-                    provider: modelData
-                    visible: modelData.account && modelData.account.limits
-                        && modelData.account.limits.length > 0
-                    popupOpen: root.expanded
-                    onActivated: {
-                        root.selectedIndex = index
-                        root.expanded = true
+        ProviderGauge {
+            visible: root.compactRecord !== null
+            anchors.centerIn: parent
+            provider: root.compactRecord
+            popupOpen: root.expanded
+            onActivated: {
+                if (root.compactRecord && (!root.record
+                        || root.record.provider.id !== root.compactRecord.provider.id)) {
+                    for (var i = 0; i < root.providers.length; i++) {
+                        if (root.providers[i].provider.id === root.compactRecord.provider.id) {
+                            root.selectedIndex = i
+                            break
+                        }
                     }
                 }
+                root.expanded = true
             }
         }
     }
