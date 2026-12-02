@@ -11,6 +11,8 @@ PlasmoidItem {
 
     property var providers: []
     property int selectedIndex: 0
+    property string defaultProvider: "ollama"
+    property bool selectionInitialized: false
     readonly property var record: providers.length > 0
         ? providers[Math.min(selectedIndex, providers.length - 1)]
         : null
@@ -43,6 +45,14 @@ PlasmoidItem {
         executable.connectSource(activeSource)
     }
 
+    function providerIndex(providerId) {
+        for (var i = 0; i < providers.length; i++) {
+            if (providers[i].provider && providers[i].provider.id === providerId)
+                return i
+        }
+        return -1
+    }
+
     function consumeOutput(source, data) {
         executable.disconnectSource(source)
         if (source !== activeSource)
@@ -58,6 +68,11 @@ PlasmoidItem {
             providers = result.providers || []
             lastUpdatedAt = result.updatedAt
                 || (providers.length > 0 ? providers[0].updatedAt || "" : "")
+            if (!selectionInitialized && providers.length > 0) {
+                const index = providerIndex(defaultProvider)
+                selectedIndex = index >= 0 ? index : 0
+                selectionInitialized = true
+            }
             if (selectedIndex >= providers.length)
                 selectedIndex = 0
             if (providers.length === 0)
