@@ -1,8 +1,11 @@
-"""Credential records stored in KWallet.
+"""Credential records for secrets the daemon must own.
 
-One JSON blob per account keeps OAuth access/refresh tokens, expiry, and
-provider-specific extras together. Account metadata (name, order, settings)
-belongs in config, not here.
+The normal credential source is the provider's installed CLI; see
+:mod:`ai_usage_meter.providers.discovery`. This vault is the fallback for
+manual API keys and tokens a CLI cannot provide. One JSON blob per account
+keeps OAuth access/refresh tokens, expiry, and provider-specific extras
+together. Account metadata (name, order, settings) belongs in config, not
+here.
 """
 
 from __future__ import annotations

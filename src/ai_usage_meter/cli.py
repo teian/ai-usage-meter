@@ -11,6 +11,7 @@ import asyncio
 import os
 import sys
 
+from .providers import discover_cli_logins, format_cli_logins
 from .secrets import (
     FileStore,
     KWalletStore,
@@ -20,6 +21,12 @@ from .secrets import (
 )
 
 _SELFTEST_KEY = "__selftest__"
+
+
+def _print_providers() -> None:
+    print("providers:")
+    for line in format_cli_logins(discover_cli_logins()):
+        print(line)
 
 
 async def _backend_info(args: argparse.Namespace) -> int:
@@ -35,6 +42,12 @@ async def _backend_info(args: argparse.Namespace) -> int:
     if isinstance(store, FileStore):
         print(f"  path: {store.path}")
     await store.close()
+    _print_providers()
+    return 0
+
+
+async def _providers(args: argparse.Namespace) -> int:
+    _print_providers()
     return 0
 
 
@@ -77,7 +90,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    sub.add_parser("doctor", help="show the secret backend in use")
+    sub.add_parser("doctor", help="show the secret backend and detected CLI logins")
+    sub.add_parser("providers", help="show provider logins already set up by their CLIs")
     sub.add_parser("selftest", help="write/read/delete a test secret")
 
     secrets = sub.add_parser("secrets", help="inspect stored secrets")
@@ -91,6 +105,8 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "doctor":
         coro = _backend_info(args)
+    elif args.command == "providers":
+        coro = _providers(args)
     elif args.command == "selftest" or getattr(args, "secrets_command", None) == "selftest":
         coro = _selftest(args)
     elif getattr(args, "secrets_command", None) == "list":

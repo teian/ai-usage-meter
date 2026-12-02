@@ -22,14 +22,41 @@ Source code: <https://github.com/teian/ai-usage-meter>.
 - **Backend/daemon:** Python 3.11+ (provider clients, OAuth, refresh loop, CLI).
 - **UI:** pure QML Plasma 6 applet. No PySide QML plugin — Plasma loads applets
   as QML, and the daemon supplies data over a local JSON contract.
-- **Secrets:** KWallet via the `org.kde.KWallet` D-Bus interface
-  (`org.kde.kwalletd6`, falling back to `kwalletd5`). A `0600` file backend is
-  available only when KWallet is absent.
+- **Credentials:** taken from an installed, already-authenticated CLI first.
+  KWallet (via the `org.kde.KWallet` D-Bus interface, `org.kde.kwalletd6` then
+  `kwalletd5`) holds only secrets that cannot be derived from a CLI. A `0600`
+  file backend is available only when KWallet is absent.
 
-## Secrets in KWallet
+## Credentials
 
-Credentials are stored as one UTF-8 JSON blob per account (OAuth access/refresh
-tokens, expiry, provider extras):
+Setup should not require logging in twice. For each provider, in order:
+
+1. **The installed CLI's own login.** If the CLI is already authenticated, its
+   credential store or local server is used directly. This is the normal path.
+2. **Environment or provider config** (for example `OLLAMA_API_KEY`).
+3. **KWallet**, for manual API keys and tokens the daemon has to own.
+4. The `0600` file store, only when KWallet is unavailable.
+
+| Provider | Primary source |
+| --- | --- |
+| Claude Code | `~/.claude/.credentials.json`; honors `CLAUDE_CONFIG_DIR` and `CLAUDE_SECURESTORAGE_CONFIG_DIR` |
+| Codex | `codex app-server`, using the login in `~/.codex/auth.json`; honors `CODEX_HOME` |
+| Ollama Cloud | local Ollama server `/api/balance` and `/api/me` after `ollama signin`; a bearer key is only a fallback |
+
+```sh
+ai-usage-meter providers       # show logins already set up by the CLIs
+ai-usage-meter doctor          # backend, wallet, and detected provider logins
+aum providers                  # short alias
+ai-usage-meter selftest        # round-trip a temporary secret
+AUM_KWALLET_TEST=1 pytest tests/test_kwallet_integration.py
+```
+
+`providers` prints only where the login lives, never the token.
+
+## KWallet layout
+
+Secrets that the daemon must own are stored as one UTF-8 JSON blob per account
+(OAuth access/refresh tokens, expiry, provider extras):
 
 - wallet: `kdewallet` (KWallet's default local wallet)
 - folder: `AI Usage Meter`
@@ -39,13 +66,6 @@ tokens, expiry, provider extras):
 No other application's entries are read. The wallet is opened lazily; if it is
 locked, KWallet prompts and the call waits. Account names and layout live in
 config; only secret material goes to the wallet.
-
-```sh
-ai-usage-meter doctor          # backend, service, wallet, folder
-aum doctor                     # same, short alias
-ai-usage-meter selftest        # round-trip a temporary secret
-AUM_KWALLET_TEST=1 pytest tests/test_kwallet_integration.py
-```
 
 ## Plasma applet
 
