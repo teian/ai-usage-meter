@@ -17,7 +17,7 @@ PlasmaExtras.Representation {
     signal refreshRequested()
     signal providerRequested(int index)
 
-    implicitWidth: Kirigami.Units.gridUnit * 30
+    implicitWidth: Kirigami.Units.gridUnit * 34
     // Track the tallest content height seen this session so switching between
     // providers with different amounts of content (models, limits) doesn't
     // resize the popup on every tab change - it only grows to fit, never shrinks.
@@ -199,8 +199,12 @@ PlasmaExtras.Representation {
                             required property var modelData
                             required property int index
                             Layout.fillWidth: true
-                            leftPadding: Kirigami.Units.smallSpacing
-                            rightPadding: Kirigami.Units.smallSpacing
+                            // Ignore the text's implicit width so the pills
+                            // share the row evenly instead of sizing to it.
+                            Layout.preferredWidth: 0
+                            Layout.minimumWidth: 0
+                            leftPadding: Kirigami.Units.smallSpacing / 2
+                            rightPadding: Kirigami.Units.smallSpacing / 2
                             topPadding: Kirigami.Units.smallSpacing / 2
                             bottomPadding: Kirigami.Units.smallSpacing / 2
                             highlighted: index === view.selectedIndex
