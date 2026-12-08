@@ -15,8 +15,8 @@ Item {
 
     readonly property var primaryLimit: provider ? ProviderLimits.selectedLimit(provider, 0) : null
     readonly property real percentage: primaryLimit ? Number(primaryLimit.usedPercent || 0) : -1
-    readonly property color accentColor: ProviderTheme.accentColor(
-        provider && provider.provider ? provider.provider.id : "")
+    readonly property color accentColor: ProviderTheme.usageColor(
+        provider && provider.provider ? provider.provider.id : "", Kirigami.Theme.textColor)
     readonly property color ringColor: percentage >= 90 ? Kirigami.Theme.negativeTextColor
         : percentage >= 75 ? Kirigami.Theme.neutralTextColor
         : accentColor

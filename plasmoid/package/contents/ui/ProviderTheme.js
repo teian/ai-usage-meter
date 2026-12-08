@@ -15,3 +15,7 @@ var fallbackColor = "#7F7F7F"
 function accentColor(providerId) {
     return colors[providerId] || fallbackColor
 }
+
+function usageColor(providerId, textColor) {
+    return providerId === "ollama" ? textColor : accentColor(providerId)
+}

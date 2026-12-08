@@ -29,7 +29,8 @@ PlasmaExtras.Representation {
     implicitHeight: Math.max(Kirigami.Units.gridUnit * 18,
         Math.min(Kirigami.Units.gridUnit * 32, settledContentHeight))
 
-    readonly property color accentColor: ProviderTheme.accentColor(record ? record.provider.id : "")
+    readonly property color accentColor: ProviderTheme.usageColor(
+        record ? record.provider.id : "", Kirigami.Theme.textColor)
     // Account-only providers (for example Ollama Cloud) have no per-machine
     // transcript activity; hide the activity chart and model totals for them.
     readonly property bool hasLocalActivity: !!record && record.localActivity.daily.length > 0

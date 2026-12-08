@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 — 2026-12-08
+
+- Fixed Ollama's usage contrast in the panel and popup. The gauge, allowance
+  percentage, and chart adapt to the Plasma theme.
+
 ## 0.2.0 — 2026-12-08
 
 - Added the **Show one indicator per provider** panel setting. It shows a gauge
