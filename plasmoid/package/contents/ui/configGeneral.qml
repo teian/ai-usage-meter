@@ -15,6 +15,8 @@ Controls.ScrollView {
 
     property alias cfg_refreshMinutes: refresh.value
     property alias cfg_defaultProviderIndex: defaultProvider.currentIndex
+    property alias cfg_showProviderIndicators: showProviderIndicators.checked
+    property bool cfg_showProviderIndicatorsDefault: false
     property alias cfg_enableCodex: enableCodex.checked
     property alias cfg_enableClaude: enableClaude.checked
     property alias cfg_enableGemini: enableGemini.checked
@@ -138,6 +140,12 @@ Controls.ScrollView {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
+
+            Controls.Switch {
+                id: showProviderIndicators
+                Layout.fillWidth: true
+                text: i18n("Show one indicator per provider")
+            }
 
             Controls.Label {
                 text: i18n("Default provider:")

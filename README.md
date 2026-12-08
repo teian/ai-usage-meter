@@ -11,10 +11,10 @@ Source code: <https://github.com/teian/ai-usage-meter>.
 
 ## Releases
 
-The first release is **0.1.0**:
-<https://github.com/teian/ai-usage-meter/releases/tag/v0.1.0>. Download
-`ai-usage-meter-0.1.0.plasmoid` from the assets and install it with
-`kpackagetool6`, or install the Python package from the attached wheel/sdist.
+Download `ai-usage-meter-0.2.0.plasmoid` from the
+[0.2.0 release](https://github.com/teian/ai-usage-meter/releases/tag/v0.2.0)
+and install it with `kpackagetool6`. The release also includes a wheel and
+source distribution for the Python package.
 
 **Name availability (checked 2026-12-02):**
 
@@ -158,14 +158,15 @@ The applet supports all seven providers end-to-end:
 - **z.AI** — GLM Coding Plan session and weekly windows, web-search quota,
   plan, and reset times.
 
-Each active provider gets a compact panel gauge; the popup switches between all
-providers and shows only the sections that provider actually has. Providers
-without a usable login stay out of the panel row but remain in the popup with
-the setup hint.
+The panel shows a single compact gauge by default. Enable **Show one indicator
+per provider** to see a gauge for each enabled provider with usage limits.
+Click a gauge to open that provider in the popup. The popup also lists enabled
+providers that still need setup.
 
 Right-click the applet and choose **Configure AI Usage Meter** to:
 
 - enable or disable each provider;
+- show one panel indicator per provider;
 - choose the provider shown in the compact panel gauge;
 - set the refresh interval (5–60 minutes);
 - store OpenRouter, z.AI, Mistral, or Ollama API keys in KWallet.

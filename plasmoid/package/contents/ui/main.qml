@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 
@@ -126,49 +128,68 @@ PlasmoidItem {
         ? PlasmaCore.Types.ActiveStatus
         : PlasmaCore.Types.PassiveStatus
     toolTipMainText: i18n("AI Usage Meter")
-    toolTipSubText: root.record && root.record.account && root.record.account.limits.length > 0
-        ? i18n("%1 · %2% used",
-               root.record.provider.name,
-               Math.round(root.record.account.limits[0].usedPercent))
-        : (root.errorText || i18n("No usage data yet"))
+    toolTipSubText: {
+        if (root.compactProviders.length > 1)
+            return ""
+        if (root.record && root.record.account && root.record.account.limits.length > 0)
+            return i18n("%1 · %2% used", root.record.provider.name,
+                        Math.round(root.record.account.limits[0].usedPercent))
+        return root.errorText || i18n("No usage data yet")
+    }
 
-    // The panel may be full, so show one gauge for the selected provider (or
-    // the first provider that has limits). The popup still lists all of them.
-    readonly property var compactRecord: {
+    readonly property var compactProviders: {
+        if (plasmoid.configuration.showProviderIndicators)
+            return root.activeProviders
         if (root.record && root.record.account && root.record.account.limits
                 && root.record.account.limits.length > 0)
-            return root.record
-        return root.activeProviders.length > 0 ? root.activeProviders[0] : null
+            return [root.record]
+        return root.activeProviders.length > 0 ? [root.activeProviders[0]] : []
     }
 
     compactRepresentation: Item {
-        implicitWidth: Kirigami.Units.iconSizes.medium + Kirigami.Units.smallSpacing * 2
-        implicitHeight: Math.max(Kirigami.Units.gridUnit, Kirigami.Units.iconSizes.medium)
+        id: compact
+
+        readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
+
+        implicitWidth: Math.max(Kirigami.Units.iconSizes.medium, gauges.implicitWidth)
+            + Kirigami.Units.smallSpacing * 2
+        implicitHeight: Math.max(Kirigami.Units.gridUnit, Kirigami.Units.iconSizes.medium,
+                                 gauges.implicitHeight)
+        Layout.minimumWidth: !vertical && indicators.count > 1 ? implicitWidth : 0
+        Layout.minimumHeight: vertical && indicators.count > 1 ? implicitHeight : 0
 
         Kirigami.Icon {
-            visible: root.compactRecord === null
+            visible: indicators.count === 0
             anchors.centerIn: parent
             source: "applications-internet"
             implicitWidth: Kirigami.Units.iconSizes.smallMedium
             implicitHeight: Kirigami.Units.iconSizes.smallMedium
         }
 
-        ProviderGauge {
-            visible: root.compactRecord !== null
+        Grid {
+            id: gauges
             anchors.centerIn: parent
-            provider: root.compactRecord
-            popupOpen: root.expanded
-            onActivated: {
-                if (root.compactRecord && (!root.record
-                        || root.record.provider.id !== root.compactRecord.provider.id)) {
-                    for (var i = 0; i < root.providers.length; i++) {
-                        if (root.providers[i].provider.id === root.compactRecord.provider.id) {
-                            root.selectedIndex = i
-                            break
+            columns: compact.vertical ? 1 : Math.max(1, indicators.count)
+            spacing: Kirigami.Units.smallSpacing
+
+            Repeater {
+                id: indicators
+                model: root.compactProviders
+
+                delegate: ProviderGauge {
+                    id: gauge
+                    required property var modelData
+
+                    provider: modelData
+                    popupOpen: root.expanded
+                    onActivated: {
+                        const index = root.providerIndex(gauge.modelData.provider.id)
+                        if (index >= 0) {
+                            root.selectedIndex = index
+                            root.expanded = true
                         }
                     }
                 }
-                root.expanded = true
             }
         }
     }

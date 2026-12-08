@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 — 2026-12-08
+
+- Added the **Show one indicator per provider** panel setting. It shows a gauge
+  for each enabled provider with usage limits. Clicking a gauge opens that
+  provider in the popup. The single-gauge mode is the default.
+
 ## 0.1.0 — 2026-12-02
 
 First public release.
