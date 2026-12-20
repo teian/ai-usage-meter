@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3 — 2026-12-20
+
+- Added Claude Code CLI usage lookup in addition to the OAuth API. When
+  `claude` is installed, its `/usage` output is merged with the API limits and
+  used as a fallback when the API is unavailable.
+
 ## 0.2.2 — 2026-12-20
 
 - Fixed the reset countdown freezing on an old value until the provider data

@@ -11,8 +11,8 @@ Source code: <https://github.com/teian/ai-usage-meter>.
 
 ## Releases
 
-Download `ai-usage-meter-0.2.2.plasmoid` from the
-[0.2.2 release](https://github.com/teian/ai-usage-meter/releases/tag/v0.2.2)
+Download `ai-usage-meter-0.2.3.plasmoid` from the
+[0.2.3 release](https://github.com/teian/ai-usage-meter/releases/tag/v0.2.3)
 and install it with `kpackagetool6`. The release also includes a wheel and
 source distribution for the Python package.
 
@@ -59,6 +59,16 @@ their keys in KWallet under the `AI Usage Meter` folder as
 `openrouter-api-key`, `zai-api-key`, and `mistral-api-key` (legacy folder
 `ai-usage` is also read). Gemini API keys cannot read subscription quota, so
 Gemini uses the CLI's Google login.
+
+Where a CLI provides a safe non-interactive usage view, it is queried in
+addition to the provider API and merged with the result. Claude Code is read
+through the OAuth endpoint and, when `claude` is installed, also through
+`claude -p /usage --output-format json --no-session-persistence`; the CLI
+result is also used as a fallback if the endpoint is unavailable. Codex is
+natively read through `codex app-server`, and Ollama prefers the local server
+signed in by the Ollama CLI. The Gemini and Mistral Vibe CLIs have no
+non-interactive usage command, and OpenRouter and z.AI have no CLI, so those
+providers use their APIs.
 
 Mistral's allowance is read from the same undocumented billing routes the Vibe
 CLI uses (`/v1/billing/budget` and `/v1/billing/subscription`). The key needs

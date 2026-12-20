@@ -1,9 +1,12 @@
 import json
+import subprocess
 import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest import mock
 
+from ai_usage_meter.providers import claude
 from ai_usage_meter.providers.claude import parse_limits, scan_local_usage
 
 
@@ -84,3 +87,82 @@ class ClaudeLimitTests(unittest.TestCase):
         credits = parse_limits(payload)[0]
         self.assertEqual(credits["detail"], "\u00a30.00 of \u00a310.00")
         self.assertEqual(credits["usedPercent"], 0.0)
+
+
+class ClaudeCliUsageTests(unittest.TestCase):
+    def test_usage_text_is_parsed_with_reset_times(self):
+        now = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc)
+        text = "\n".join((
+            "Current session: 42% used \u00b7 resets Dec 1, 6:30pm (Europe/Madrid)",
+            "Current week (all models): 36% used \u00b7 resets Dec 8, 12:05am (Europe/Madrid)",
+            "Current week (Sonnet only): 12.5% used \u00b7 resets Dec 8, 12:05am (Europe/Madrid)",
+        ))
+
+        limits = claude.parse_cli_usage(text, now)
+
+        self.assertEqual([limit["label"] for limit in limits], ["5-hour", "Weekly", "Sonnet \u00b7 Weekly"])
+        self.assertEqual([limit["id"] for limit in limits], ["five_hour", "seven_day", "scoped:cli:sonnet"])
+        self.assertEqual(limits[0]["usedPercent"], 42.0)
+        self.assertEqual(limits[0]["resetsAt"], "2026-12-01T17:30:00+00:00")
+        self.assertEqual(limits[1]["usedPercent"], 36.0)
+        self.assertEqual(limits[1]["windowMinutes"], 10080)
+        self.assertEqual(limits[1]["resetsAt"], "2026-12-07T23:05:00+00:00")
+        self.assertEqual(limits[2]["windowMinutes"], None)
+
+    def test_unrecognized_usage_output_is_ignored(self):
+        self.assertEqual(claude.parse_cli_usage("Estimated cost: $0.0000\nUsage: 0 input"), [])
+
+    def test_cli_command_uses_local_usage_command(self):
+        completed = subprocess.CompletedProcess(
+            ["claude"], 0, json.dumps({"is_error": False, "result": "Current session: 5% used"}), ""
+        )
+        with mock.patch.object(claude, "resolve_claude", return_value="/usr/bin/claude"), \
+                mock.patch.object(claude.subprocess, "run", return_value=completed) as run:
+            limits = claude.fetch_cli_limits()
+
+        args = run.call_args.args[0]
+        self.assertEqual(args[0], "/usr/bin/claude")
+        self.assertIn("/usage", args)
+        self.assertIn("--output-format", args)
+        self.assertEqual([limit["label"] for limit in limits], ["5-hour"])
+
+    def test_merge_prefers_cli_windows_and_keeps_credits(self):
+        api_limits = [
+            {"id": "five_hour", "label": "5-hour", "usedPercent": 10.0, "windowMinutes": 300, "resetsAt": "2026-12-01T17:00:00+00:00"},
+            {"id": "seven_day", "label": "Weekly", "usedPercent": 20.0, "windowMinutes": 10080, "resetsAt": "2026-12-07T23:00:00+00:00"},
+            {"id": "credits", "label": "Credits", "usedPercent": 25.0, "windowMinutes": None, "resetsAt": None, "detail": "\u00a32.50 of \u00a310.00"},
+        ]
+        cli_limits = [
+            {"id": "five_hour", "label": "5-hour", "usedPercent": 42.0, "windowMinutes": 300, "resetsAt": "2026-12-01T17:30:00+00:00"},
+            {"id": "scoped:cli:sonnet", "label": "Sonnet \u00b7 Weekly", "usedPercent": 12.5, "windowMinutes": None, "resetsAt": None},
+        ]
+
+        merged = claude.merge_limits(api_limits, cli_limits)
+
+        self.assertEqual([limit["id"] for limit in merged], ["five_hour", "seven_day", "scoped:cli:sonnet", "credits"])
+        self.assertEqual(merged[0]["usedPercent"], 42.0)
+        self.assertEqual(merged[0]["resetsAt"], "2026-12-01T17:30:00+00:00")
+        self.assertEqual(merged[1]["usedPercent"], 20.0)
+        self.assertEqual(merged[-1]["detail"], "\u00a32.50 of \u00a310.00")
+
+    def test_api_failure_falls_back_to_cli_limits(self):
+        cli_limits = [{"id": "five_hour", "label": "5-hour", "usedPercent": 42.0, "windowMinutes": 300, "resetsAt": None}]
+        with tempfile.TemporaryDirectory() as temporary:
+            cache_path = Path(temporary) / "claude.json"
+            with mock.patch.object(claude, "usage_cache_path", return_value=cache_path), \
+                    mock.patch.object(claude, "fetch_cli_limits", return_value=cli_limits), \
+                    mock.patch.object(claude, "fetch_limits", side_effect=OSError("offline")):
+                result = claude.poll_account_usage(Path(temporary), "token", 0, "Max 5x")
+
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["limits"], cli_limits)
+
+    def test_account_without_saved_token_still_uses_cli(self):
+        cli_limits = [{"id": "five_hour", "label": "5-hour", "usedPercent": 42.0, "windowMinutes": 300, "resetsAt": None}]
+        with tempfile.TemporaryDirectory() as temporary:
+            with mock.patch.object(claude, "oauth_login", return_value=("", 0, None)), \
+                    mock.patch.object(claude, "fetch_cli_limits", return_value=cli_limits):
+                result = claude.account_usage(Path(temporary), False)
+
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["limits"], cli_limits)

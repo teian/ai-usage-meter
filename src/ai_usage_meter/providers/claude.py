@@ -14,6 +14,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import tempfile
 import time
 import urllib.error
@@ -22,6 +23,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .common import (USER_AGENT, account_cache_path, backoff_seconds,
                      cache_lock, finite_number, header_retry_at, local_date,
@@ -33,6 +35,23 @@ HISTORY_DAYS = 7
 USAGE_ENDPOINT = "https://api.anthropic.com/api/oauth/usage"
 TOKEN_ENDPOINT = "https://platform.claude.com/v1/oauth/token"
 OAUTH_CLIENT_ID = "9d1c250a-e61b-44d9-88ed-5944d1962f5e"
+CLI_USAGE_TIMEOUT = 20
+CLI_USAGE_LINE = re.compile(
+    r"^\s*Current\s+(session|week(?:\s*\(([^)]+)\))?)\s*:\s*"
+    r"([0-9]+(?:\.[0-9]+)?)\s*%\s*used"
+    r"(?:\s*[·•|\-–—]\s*resets?\s+(.+?))?\s*$",
+    re.IGNORECASE,
+)
+CLI_RESET_TEXT = re.compile(
+    r"^(?:([A-Za-z]{3,9})\s+([0-9]{1,2}),?\s+)?"
+    r"([0-9]{1,2})(?::([0-9]{2}))?\s*(am|pm)\s*\(([^)]+)\)\s*$",
+    re.IGNORECASE,
+)
+CLI_MONTHS = {
+    "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
+    "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
+}
+ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 
 def resolve_claude() -> str | None:
@@ -327,6 +346,155 @@ def reset_time(value: Any) -> str | None:
         return text
 
 
+def cli_reset_time(value: str, now: datetime | None = None) -> str | None:
+    """Parse the CLI's human-readable reset text into an ISO UTC timestamp."""
+    match = CLI_RESET_TEXT.match(value.strip())
+    if not match:
+        return None
+    month_text, day_text, hour_text, minute_text, meridiem, zone_name = match.groups()
+    try:
+        zone = ZoneInfo(zone_name.strip())
+    except (ZoneInfoNotFoundError, ValueError):
+        return None
+    hour = int(hour_text)
+    if hour < 1 or hour > 12:
+        return None
+    hour %= 12
+    if meridiem.lower() == "pm":
+        hour += 12
+    minute = int(minute_text or 0)
+    current = (now or datetime.now(timezone.utc)).astimezone(zone)
+    try:
+        if month_text:
+            month = CLI_MONTHS.get(month_text[:3].lower())
+            if month is None:
+                return None
+            day = int(day_text)
+            candidate = datetime(current.year, month, day, hour, minute, tzinfo=zone)
+            if candidate < current - timedelta(days=1):
+                candidate = candidate.replace(year=current.year + 1)
+        else:
+            candidate = datetime(current.year, current.month, current.day, hour, minute, tzinfo=zone)
+            if candidate < current - timedelta(minutes=1):
+                candidate += timedelta(days=1)
+    except ValueError:
+        return None
+    return candidate.astimezone(timezone.utc).isoformat()
+
+
+def parse_cli_usage(text: str, now: datetime | None = None) -> list[dict[str, Any]]:
+    """Parse ``claude -p /usage`` output into the normalized limit shape."""
+    limits: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    clean = ANSI_ESCAPE.sub("", text)
+    for line in clean.splitlines():
+        match = CLI_USAGE_LINE.match(line)
+        if not match:
+            continue
+        kind, model, percent_text, reset_text = match.groups()
+        try:
+            percent = min(100.0, max(0.0, float(percent_text)))
+        except ValueError:
+            continue
+        resets_at = cli_reset_time(reset_text, now) if reset_text else None
+        if kind.casefold() == "session":
+            identifier, label, window = "five_hour", "5-hour", 300
+        else:
+            name = (model or "").strip()
+            if not name or name.casefold() == "all models":
+                identifier, label, window = "seven_day", "Weekly", 10080
+            else:
+                if name.casefold().endswith(" only"):
+                    name = name[:-5].strip()
+                identifier = f"scoped:cli:{name.casefold().replace(' ', '-')}"
+                label = f"{name} · Weekly"
+                window = None
+        if identifier in seen:
+            continue
+        seen.add(identifier)
+        limits.append({
+            "id": identifier,
+            "label": label,
+            "usedPercent": percent,
+            "windowMinutes": window,
+            "resetsAt": resets_at,
+        })
+    return limits
+
+
+def fetch_cli_limits() -> list[dict[str, Any]]:
+    """Read usage through the installed Claude Code CLI, when available.
+
+    ``/usage`` is a local command: it does not call a model or consume tokens.
+    Older or unauthenticated CLIs may print a cost summary or an error instead;
+    those responses are ignored and the API result remains authoritative.
+    """
+    cli = resolve_claude()
+    if not cli:
+        return []
+    try:
+        completed = subprocess.run(
+            [cli, "-p", "/usage", "--output-format", "json", "--no-session-persistence"],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=CLI_USAGE_TIMEOUT,
+            cwd=tempfile.gettempdir(),
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    stdout = completed.stdout.strip()
+    if not stdout:
+        return []
+    payload: Any = None
+    try:
+        payload = json.loads(stdout)
+    except ValueError:
+        for line in reversed(stdout.splitlines()):
+            try:
+                candidate = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(candidate, dict):
+                payload = candidate
+                break
+    if isinstance(payload, dict):
+        if payload.get("is_error"):
+            return []
+        result = payload.get("result")
+        if not isinstance(result, str):
+            return []
+        return parse_cli_usage(result)
+    return parse_cli_usage(stdout)
+
+
+def merge_limits(
+    api_limits: list[dict[str, Any]],
+    cli_limits: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Merge CLI windows into API limits, keeping API-only credit details."""
+    if not cli_limits:
+        return api_limits
+    merged = [dict(limit) for limit in api_limits]
+    by_id = {str(limit.get("id")): limit for limit in merged if limit.get("id")}
+    by_label = {str(limit.get("label") or "").casefold(): limit for limit in merged if limit.get("label")}
+    extras: list[dict[str, Any]] = []
+    for limit in cli_limits:
+        target = by_id.get(str(limit.get("id"))) or by_label.get(str(limit.get("label") or "").casefold())
+        if target is None:
+            extras.append(limit)
+            continue
+        target["usedPercent"] = limit["usedPercent"]
+        if limit.get("resetsAt"):
+            target["resetsAt"] = limit["resetsAt"]
+    if extras:
+        credits_index = next((index for index, limit in enumerate(merged) if limit.get("id") == "credits"), len(merged))
+        merged[credits_index:credits_index] = extras
+    return merged
+
+
 def used_percent(value: Any, percent_scaled: bool) -> float | None:
     number = finite_number(str(value).strip().replace("%", ""))
     if number is None:
@@ -480,6 +648,9 @@ def account_usage(claude_home: Path, skip_remote: bool) -> dict[str, Any]:
     if skip_remote:
         return {**base, "status": "skipped", "message": "Account lookup skipped."}
     if not token:
+        cli_limits = fetch_cli_limits()
+        if cli_limits:
+            return {**base, "status": "ok", "message": "", "limits": cli_limits}
         return {**base, "status": "unavailable", "message": "Sign in to Claude Code to see subscription limits."}
     try:
         with cache_lock(usage_cache_path(claude_home)):
@@ -507,13 +678,14 @@ def poll_account_usage(claude_home: Path, token: str, expires_at: int, plan: str
     error_code = None
     response_headers: dict[str, str] = {}
     server_not_before = now
+    cli_limits = fetch_cli_limits()
     try:
         if expires_at and expires_at <= now * 1000:
             token = refresh_login(claude_home, token, response_headers)
             if header_retry_at(response_headers, time.time()) > time.time():
                 raise ValueError("Claude requested a cooldown after refreshing credentials.")
         try:
-            limits = fetch_limits(token, response_headers)
+            api_limits = fetch_limits(token, response_headers)
         except urllib.error.HTTPError as exc:
             if exc.code != 401 or header_retry_at(exc.headers, time.time()) > time.time():
                 raise
@@ -523,7 +695,8 @@ def poll_account_usage(claude_home: Path, token: str, expires_at: int, plan: str
             token = refresh_login(claude_home, token, response_headers)
             if header_retry_at(response_headers, time.time()) > time.time():
                 raise ValueError("Claude requested a cooldown after refreshing credentials.")
-            limits = fetch_limits(token, response_headers)
+            api_limits = fetch_limits(token, response_headers)
+        limits = merge_limits(api_limits, cli_limits)
         if not limits:
             raise ValueError("Claude returned no subscription usage windows.")
         result = {**base, "status": "ok", "message": "", "limits": limits}
@@ -540,6 +713,17 @@ def poll_account_usage(claude_home: Path, token: str, expires_at: int, plan: str
     except (OSError, ValueError) as exc:
         server_not_before = header_retry_at(response_headers, time.time())
         message = f"Claude limits unavailable: {exc}"
+    if cli_limits:
+        # The CLI still produced usage windows even though the OAuth endpoint
+        # failed. Keep its result while retaining the API cooldown schedule.
+        result = {**base, "status": "ok", "message": "", "limits": cli_limits}
+        completed = time.time()
+        failures = integer(cache.get("failureCount")) + 1
+        retry_at = max(completed + backoff_seconds(failures, 300 if error_code == 429 else 60), server_not_before)
+        if error_code == 429:
+            server_not_before = max(server_not_before, retry_at)
+        write_cache(cache_path, {"account": result, "fetchedAt": completed, "nextRequestAt": max(completed + 300, retry_at), "retryAt": retry_at, "serverNotBefore": server_not_before, "failureCount": failures}, token)
+        return result
     latest_cache = read_cache(cache_path, token)
     if (finite_number(latest_cache.get("fetchedAt")) or 0) > (finite_number(cache.get("fetchedAt")) or 0):
         cache = latest_cache
