@@ -94,13 +94,17 @@ PlasmaExtras.Representation {
     function resetLabel(value, now) {
         if (!value) return ""
         const current = now !== undefined ? now : Date.now()
-        const timestamp = new Date(value).getTime()
+        const date = new Date(value)
+        const timestamp = date.getTime()
         if (isNaN(timestamp)) return ""
         const seconds = Math.max(0, (timestamp - current) / 1000)
-        if (seconds < 60) return i18n("Resets soon")
-        if (seconds < 3600) return i18np("Resets in %1 minute", "Resets in %1 minutes", Math.ceil(seconds / 60))
-        if (seconds < 86400) return i18np("Resets in %1 hour", "Resets in %1 hours", Math.ceil(seconds / 3600))
-        return i18np("Resets in %1 day", "Resets in %1 days", Math.ceil(seconds / 86400))
+        const clock = seconds < 86400
+            ? Qt.formatTime(date, "HH:mm")
+            : Qt.formatDateTime(date, "ddd, d MMM, HH:mm")
+        if (seconds < 60) return i18n("Resets soon") + " · " + clock
+        if (seconds < 3600) return i18np("Resets in %1 minute", "Resets in %1 minutes", Math.ceil(seconds / 60)) + " · " + clock
+        if (seconds < 86400) return i18np("Resets in %1 hour", "Resets in %1 hours", Math.ceil(seconds / 3600)) + " · " + clock
+        return i18np("Resets in %1 day", "Resets in %1 days", Math.ceil(seconds / 86400)) + " · " + clock
     }
 
     function faded(color, alpha) {

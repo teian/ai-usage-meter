@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4 — 2026-12-20
+
+- The reset label now shows the exact local time next to the countdown, with
+  the date added for resets more than a day away.
+
 ## 0.2.3 — 2026-12-20
 
 - Added Claude Code CLI usage lookup in addition to the OAuth API. When

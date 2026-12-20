@@ -11,8 +11,8 @@ Source code: <https://github.com/teian/ai-usage-meter>.
 
 ## Releases
 
-Download `ai-usage-meter-0.2.3.plasmoid` from the
-[0.2.3 release](https://github.com/teian/ai-usage-meter/releases/tag/v0.2.3)
+Download `ai-usage-meter-0.2.4.plasmoid` from the
+[0.2.4 release](https://github.com/teian/ai-usage-meter/releases/tag/v0.2.4)
 and install it with `kpackagetool6`. The release also includes a wheel and
 source distribution for the Python package.
 
