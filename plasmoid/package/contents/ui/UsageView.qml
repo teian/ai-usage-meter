@@ -26,6 +26,19 @@ PlasmaExtras.Representation {
     onRawContentHeightChanged: {
         if (rawContentHeight > settledContentHeight) settledContentHeight = rawContentHeight
     }
+    // QML bindings only re-evaluate when their dependencies change. The reset
+    // countdown depends on the current time, not on the snapshot, so tick a
+    // clock property explicitly; otherwise the label freezes between snapshots.
+    property double now: Date.now()
+    Timer {
+        interval: 30000
+        repeat: true
+        running: true
+        onTriggered: view.now = Date.now()
+    }
+    onVisibleChanged: {
+        if (visible) view.now = Date.now()
+    }
     implicitHeight: Math.max(Kirigami.Units.gridUnit * 18,
         Math.min(Kirigami.Units.gridUnit * 32, settledContentHeight))
 
@@ -78,9 +91,12 @@ PlasmaExtras.Representation {
         return String(value) === "web_search" ? i18n("Web search") : String(value)
     }
 
-    function resetLabel(value) {
+    function resetLabel(value, now) {
         if (!value) return ""
-        const seconds = Math.max(0, (new Date(value).getTime() - Date.now()) / 1000)
+        const current = now !== undefined ? now : Date.now()
+        const timestamp = new Date(value).getTime()
+        if (isNaN(timestamp)) return ""
+        const seconds = Math.max(0, (timestamp - current) / 1000)
         if (seconds < 60) return i18n("Resets soon")
         if (seconds < 3600) return i18np("Resets in %1 minute", "Resets in %1 minutes", Math.ceil(seconds / 60))
         if (seconds < 86400) return i18np("Resets in %1 hour", "Resets in %1 hours", Math.ceil(seconds / 3600))
@@ -307,7 +323,7 @@ PlasmaExtras.Representation {
                                 }
                                 PlasmaComponents.Label {
                                     Layout.fillWidth: true
-                                    text: modelData.detail || view.resetLabel(modelData.resetsAt)
+                                    text: modelData.detail || view.resetLabel(modelData.resetsAt, view.now)
                                     color: Kirigami.Theme.disabledTextColor
                                     font: Kirigami.Theme.smallFont
                                     elide: Text.ElideRight

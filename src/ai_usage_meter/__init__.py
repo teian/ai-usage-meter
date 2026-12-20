@@ -3,4 +3,4 @@
 Secrets live in KWallet (``org.kde.kwalletd6``), never in the config file.
 """
 
-__version__ = "0.2.1"
+__version__ = "0.2.2"

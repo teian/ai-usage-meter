@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2 — 2026-12-20
+
+- Fixed the reset countdown freezing on an old value until the provider data
+  changed. The label now updates continuously and reappears correctly after a
+  window resets.
+- Ignored unparseable reset timestamps instead of showing an invalid duration.
+
 ## 0.2.1 — 2026-12-08
 
 - Fixed Ollama's usage contrast in the panel and popup. The gauge, allowance
