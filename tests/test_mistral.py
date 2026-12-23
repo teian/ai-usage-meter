@@ -8,6 +8,13 @@ import pytest
 from ai_usage_meter.providers import mistral
 
 
+@pytest.fixture(autouse=True)
+def no_vibe_sign_in(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    # Never reach the developer's own Mistral Vibe sign-in.
+    monkeypatch.setenv("VIBE_HOME", str(tmp_path / "vibe"))
+    monkeypatch.setattr(mistral.vibe, "resolve_app_server", lambda: None)
+
+
 def budget_payload():
     return {
         "vibe_budget": {
@@ -122,7 +129,8 @@ def test_collect_without_a_key_is_unavailable(
     record = mistral.collect()
 
     assert record["account"]["status"] == "unavailable"
-    assert "MISTRAL_API_KEY" in record["account"]["message"]
+    assert "API key" in record["account"]["message"]
+    assert record["account"]["setup"] == "settings"
     assert record["provider"]["id"] == "mistral"
 
 

@@ -14,6 +14,15 @@ PlasmaExtras.Representation {
     required property string errorText
     required property bool refreshing
     required property string lastUpdatedAt
+    // Provider whose browser sign-in is running, or an empty string.
+    property string loginProvider: ""
+    property string loginError: ""
+    readonly property string setupAction: record && record.account && record.account.setup
+        ? record.account.setup : ""
+    readonly property bool loginRunning: !!record && loginProvider === record.provider.id
+    signal loginRequested(string providerId)
+    signal loginCancelled()
+    signal settingsRequested()
     signal refreshRequested()
     signal providerRequested(int index)
 
@@ -270,16 +279,45 @@ PlasmaExtras.Representation {
             Rectangle {
                 visible: view.errorText.length > 0 || (view.record && view.record.account.status !== "ok" && view.record.account.message)
                 Layout.fillWidth: true
-                implicitHeight: warningLabel.implicitHeight + Kirigami.Units.largeSpacing * 2
+                implicitHeight: warningContent.implicitHeight + Kirigami.Units.largeSpacing * 2
                 radius: Kirigami.Units.cornerRadius
                 color: view.faded(Kirigami.Theme.neutralTextColor, 0.12)
-                PlasmaComponents.Label {
-                    id: warningLabel
-                    anchors.fill: parent
+                ColumnLayout {
+                    id: warningContent
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
                     anchors.margins: Kirigami.Units.largeSpacing
-                    text: view.errorText || (view.record ? view.record.account.message : "")
-                    color: view.errorText ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.neutralTextColor
-                    wrapMode: Text.Wrap
+                    spacing: Kirigami.Units.largeSpacing
+                    PlasmaComponents.Label {
+                        Layout.fillWidth: true
+                        text: {
+                            if (view.errorText) return view.errorText
+                            if (view.loginRunning) return i18n("Finish the sign-in in your browser.")
+                            if (view.setupAction === "login" && view.loginError) return view.loginError
+                            return view.record ? view.record.account.message : ""
+                        }
+                        color: view.errorText ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.neutralTextColor
+                        wrapMode: Text.Wrap
+                    }
+                    PlasmaComponents.Button {
+                        visible: view.setupAction.length > 0
+                        // One sign-in at a time: a second one would compete
+                        // for the same local callback port.
+                        enabled: view.setupAction !== "login" || view.loginRunning
+                            || view.loginProvider.length === 0
+                        icon.name: view.loginRunning ? "dialog-cancel"
+                            : view.setupAction === "login" ? "system-users" : "configure"
+                        text: view.loginRunning ? i18n("Cancel")
+                            : view.setupAction === "login"
+                                ? i18n("Sign in to %1…", view.record.provider.name)
+                                : i18n("Open Settings…")
+                        onClicked: {
+                            if (view.loginRunning) view.loginCancelled()
+                            else if (view.setupAction === "login") view.loginRequested(view.record.provider.id)
+                            else view.settingsRequested()
+                        }
+                    }
                 }
             }
 

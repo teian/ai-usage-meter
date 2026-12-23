@@ -32,6 +32,9 @@ PlasmoidItem {
     property string lastUpdatedAt: ""
     property int refreshNonce: 0
     property string activeSource: ""
+    property string loginSource: ""
+    property string loginProvider: ""
+    property string loginError: ""
 
     function enabledProviderIds() {
         const configuration = plasmoid.configuration
@@ -74,12 +77,43 @@ PlasmoidItem {
         // cannot skip a refresh.
         const minutes = Math.max(5, Number(plasmoid.configuration.refreshMinutes) || 5)
         const maxAge = force ? 0 : Math.max(60, minutes * 60 - 60)
-        let command = '"' + String(Qt.resolvedUrl("../bin/aum")).replace(/^file:\/\//, "")
-            + '" status --json --max-age ' + maxAge
+        let command = aumCommand() + " status --json --max-age " + maxAge
         for (var i = 0; i < ids.length; i++)
             command += " --provider " + ids[i]
         activeSource = command + " #" + refreshNonce
         executable.connectSource(activeSource)
+    }
+
+    function aumCommand() {
+        return '"' + String(Qt.resolvedUrl("../bin/aum")).replace(/^file:\/\//, "") + '"'
+    }
+
+    function login(providerId) {
+        if (loginSource)
+            return
+        loginError = ""
+        loginProvider = providerId
+        refreshNonce++
+        // exec keeps one process, so cancelling stops the sign-in itself.
+        loginSource = "exec " + aumCommand() + " login " + providerId + " #" + refreshNonce
+        executable.connectSource(loginSource)
+    }
+
+    function finishLogin() {
+        if (loginSource)
+            executable.disconnectSource(loginSource)
+        loginSource = ""
+        loginProvider = ""
+    }
+
+    function consumeLogin(data) {
+        finishLogin()
+        if (Number(data["exit code"]) === 0) {
+            refresh(true)
+            return
+        }
+        loginError = String(data.stderr || "").replace(/^error: /, "").trim()
+            || i18n("The sign-in failed.")
     }
 
     function providerIndex(providerId) {
@@ -91,6 +125,10 @@ PlasmoidItem {
     }
 
     function consumeOutput(source, data) {
+        if (source === loginSource) {
+            consumeLogin(data)
+            return
+        }
         executable.disconnectSource(source)
         if (source !== activeSource)
             return
@@ -201,6 +239,11 @@ PlasmoidItem {
         errorText: root.errorText
         refreshing: root.refreshing
         lastUpdatedAt: root.lastUpdatedAt
+        loginProvider: root.loginProvider
+        loginError: root.loginError
+        onLoginRequested: (providerId) => root.login(providerId)
+        onLoginCancelled: root.finishLogin()
+        onSettingsRequested: Plasmoid.internalAction("configure").trigger()
         onRefreshRequested: root.refresh(true)
         onProviderRequested: (index) => root.selectedIndex = index
     }
