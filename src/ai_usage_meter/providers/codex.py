@@ -267,7 +267,7 @@ def rpc_request(
         except queue.Empty:
             break
         if line is None:
-            raise RpcError("Codex app-server closed its output before replying.")
+            raise RpcError("The app server closed its output before replying.")
         try:
             message = json.loads(line)
         except json.JSONDecodeError:

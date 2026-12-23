@@ -49,8 +49,8 @@ AI Usage Meter shows your AI coding subscription usage directly in the Plasma
 panel: session and weekly limits, credits, balances, and reset times.
 
 Providers: Claude, Codex, Gemini, Mistral, Ollama, OpenRouter, and z.AI. It
-reuses the logins already stored by the Claude Code, Codex, Gemini, and Ollama
-CLIs; Mistral, OpenRouter, and z.AI take an API key. Secret material is never
+reuses the logins already stored by the Claude Code, Codex, Gemini, Mistral Vibe,
+and Ollama CLIs; OpenRouter and z.AI take an API key. Secret material is never
 written to the config file.
 
 The 0.1.0 release includes the multi-provider panel widget, settings for

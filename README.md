@@ -49,13 +49,20 @@ Setup should not require logging in twice. For each provider, in order:
 | Claude | `~/.claude/.credentials.json`; honors `CLAUDE_CONFIG_DIR` and `CLAUDE_SECURESTORAGE_CONFIG_DIR` |
 | Codex | `codex app-server`, using the login in `~/.codex/auth.json`; honors `CODEX_HOME` |
 | Gemini | `~/.gemini/oauth_creds.json` from the Gemini CLI Google login; honors `GEMINI_CLI_HOME` |
-| Mistral | `MISTRAL_API_KEY`, `$VIBE_HOME/.env` (Vibe CLI), or a KWallet entry; needs the `see_org_inference_usage` key permission |
+| Mistral | the Mistral Vibe CLI's OAuth sign-in through `vibe-app-server`; `MISTRAL_API_KEY`, `$VIBE_HOME/.env`, or a KWallet entry is only a fallback |
 | Ollama | local Ollama server `/api/balance` and `/api/me` after `ollama signin`; a bearer key is only a fallback |
 | OpenRouter | `OPENROUTER_API_KEY`, `OPENROUTER_API_KEY_FILE`, or a KWallet entry |
 | z.AI | `ZAI_API_KEY` (also `Z_AI_API_KEY`, `ZHIPUAI_API_KEY`), a key file, or a KWallet entry |
 
-OpenRouter, z.AI, and Mistral have no login to reuse beyond an API key. Store
-their keys in KWallet under the `AI Usage Meter` folder as
+Vibe keeps its OAuth tokens in the system keyring and renews them itself; the
+widget only asks it for request headers and never stores a token. If Vibe is
+installed but not signed in, click **Sign in to Mistral…** in the popup or run
+`aum login mistral`. Both start Vibe's own browser sign-in, so the Vibe CLI is
+signed in as well.
+
+OpenRouter and z.AI have no login to reuse beyond an API key. Store
+their keys, and a Mistral key if you do not use Vibe, in KWallet under the
+`AI Usage Meter` folder as
 `openrouter-api-key`, `zai-api-key`, and `mistral-api-key` (legacy folder
 `ai-usage` is also read). Gemini API keys cannot read subscription quota, so
 Gemini uses the CLI's Google login.
@@ -71,8 +78,8 @@ non-interactive usage command, and OpenRouter and z.AI have no CLI, so those
 providers use their APIs.
 
 Mistral's allowance is read from the same undocumented billing routes the Vibe
-CLI uses (`/v1/billing/budget` and `/v1/billing/subscription`). The key needs
-the `see_org_inference_usage` permission; a permission error is reported
+CLI uses (`/v1/billing/budget` and `/v1/billing/subscription`). The account or
+key needs the `see_org_inference_usage` permission; a permission error is reported
 without hiding the plan.
 
 Where the Gemini CLI uses its encrypted file fallback

@@ -3,7 +3,8 @@
 Mistral has no public usage API, but its Vibe CLI reads the platform billing
 routes directly: ``/v1/billing/budget`` reports the Vibe & Studio and (when
 present) API monthly budgets, and ``/v1/billing/subscription`` names the plan.
-The key comes from ``MISTRAL_API_KEY``, ``$VIBE_HOME/.env``, or KWallet.
+The Vibe CLI's own OAuth sign-in is used first. Without one, an API key comes
+from ``MISTRAL_API_KEY``, ``$VIBE_HOME/.env``, or KWallet.
 """
 
 from __future__ import annotations
@@ -11,9 +12,9 @@ from __future__ import annotations
 import os
 import urllib.error
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 
+from . import vibe
 from .common import cached_account, empty_local_activity, finite_number
 from .http import request_json
 from .keys import kwallet_entry
@@ -27,15 +28,12 @@ BUDGET_URL = f"{API_BASE}/billing/budget"
 SUBSCRIPTION_URL = f"{API_BASE}/billing/subscription"
 API_KEY_ENV = "MISTRAL_API_KEY"
 KWALLET_ENTRY = "mistral-api-key"
-
-
-def vibe_home() -> Path:
-    configured = os.environ.get("VIBE_HOME", "").strip()
-    return Path(configured) if configured else Path.home() / ".vibe"
+# Cache identity of the sign-in; Vibe never hands out a stable account secret.
+LOGIN_IDENTITY = "vibe-login"
 
 
 def _dotenv_key() -> str:
-    path = vibe_home() / ".env"
+    path = vibe.vibe_home() / ".env"
     try:
         text = path.read_text(encoding="utf-8")
     except OSError:
@@ -109,7 +107,43 @@ def parse_plan(payload: dict[str, Any]) -> str | None:
 
 
 def fetch_account(key: str) -> dict[str, Any]:
-    headers = {"Authorization": f"Bearer {key}"}
+    return fetch_billing({"Authorization": f"Bearer {key}"})
+
+
+def fetch_login_account() -> dict[str, Any]:
+    """Read the account through Vibe's sign-in, or a key once that expired."""
+    try:
+        headers = vibe.auth_headers(BUDGET_URL)
+    except vibe.LoginRequired:
+        key = api_key()
+        if key:
+            return fetch_account(key)
+        return setup_account("Your Mistral Vibe sign-in has expired.", "login")
+    return fetch_billing(headers)
+
+
+def setup_account(message: str, action: str) -> dict[str, Any]:
+    """An account the user still has to set up; the applet offers ``action``."""
+    return {
+        "status": "unavailable",
+        "message": message,
+        "setup": action,
+        "plan": None,
+        "limits": [],
+    }
+
+
+def missing_credentials() -> dict[str, Any]:
+    if vibe.resolve_app_server():
+        return setup_account("Sign in to Mistral to see your allowance.", "login")
+    return setup_account(
+        "Install the Mistral Vibe CLI to sign in, "
+        "or store a Mistral API key in the settings.",
+        "settings",
+    )
+
+
+def fetch_billing(headers: dict[str, str]) -> dict[str, Any]:
     limits: list[dict[str, Any]] = []
     budget_error = ""
 
@@ -118,7 +152,8 @@ def fetch_account(key: str) -> dict[str, Any]:
     except urllib.error.HTTPError as exc:
         if exc.code == 403:
             budget_error = (
-                "Mistral API key lacks the see_org_inference_usage permission."
+                "This Mistral account or API key lacks the "
+                "see_org_inference_usage permission."
             )
         elif exc.code == 404:
             budget_error = "Mistral billing is not available for this account."
@@ -156,18 +191,14 @@ def collect(skip_remote: bool = False, key: str | None = None) -> dict[str, Any]
             "plan": None,
             "limits": [],
         }
+    elif key is None and vibe.signed_in() and vibe.resolve_app_server():
+        account = cached_account(
+            PROVIDER_ID, NAME, LOGIN_IDENTITY, fetch_login_account
+        )
     else:
         key = api_key() if key is None else key
         if not key:
-            account = {
-                "status": "unavailable",
-                "message": (
-                    "Set MISTRAL_API_KEY, add it to $VIBE_HOME/.env, "
-                    "or add mistral-api-key to KWallet."
-                ),
-                "plan": None,
-                "limits": [],
-            }
+            account = missing_credentials()
         else:
             account = cached_account(
                 PROVIDER_ID, NAME, key, lambda: fetch_account(key)

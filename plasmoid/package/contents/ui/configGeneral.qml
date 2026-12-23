@@ -102,7 +102,7 @@ Controls.ScrollView {
             Controls.CheckBox {
                 id: enableMistral
                 Layout.fillWidth: true
-                text: i18n("Mistral — API key")
+                text: i18n("Mistral — Vibe login or API key")
             }
 
             Controls.CheckBox {
@@ -126,7 +126,7 @@ Controls.ScrollView {
 
         Controls.Label {
             Layout.fillWidth: true
-            text: i18n("Claude, Codex, and Gemini use the logins stored by their CLIs. OpenRouter, z.AI, and Mistral use an API key; Ollama prefers ollama signin.")
+            text: i18n("Claude, Codex, Gemini, and Mistral use the logins stored by their CLIs. OpenRouter and z.AI use an API key; Ollama prefers ollama signin.")
             font: Kirigami.Theme.smallFont
             color: Kirigami.Theme.disabledTextColor
             wrapMode: Text.Wrap
@@ -240,7 +240,7 @@ Controls.ScrollView {
             Controls.Label {
                 Layout.fillWidth: true
                 Layout.topMargin: Kirigami.Units.smallSpacing
-                text: i18n("The Ollama key is only needed when this machine is not signed in with ollama signin. Keys are stored in the AI Usage Meter folder in KWallet.")
+                text: i18n("The Mistral and Ollama keys are only needed when this machine is not signed in with the Mistral Vibe CLI or ollama signin. Keys are stored in the AI Usage Meter folder in KWallet.")
                 font: Kirigami.Theme.smallFont
                 color: Kirigami.Theme.disabledTextColor
                 wrapMode: Text.Wrap

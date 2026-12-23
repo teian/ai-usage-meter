@@ -15,6 +15,8 @@ from datetime import datetime, timezone
 
 from .daemon import DEFAULT_MAX_AGE, PROVIDERS, is_fresh, read_status, refresh
 from .providers import discover_cli_logins, format_cli_logins
+from .providers import vibe
+from .providers.common import clear_cooldown
 from .providers.keys import store_kwallet_entry
 from .secrets import (
     FileStore,
@@ -122,6 +124,13 @@ async def _key_set(args: argparse.Namespace) -> int:
     return 0
 
 
+async def _login(args: argparse.Namespace) -> int:
+    vibe.login()
+    clear_cooldown(args.name)
+    print(f"Signed in to {args.name}.")
+    return 0
+
+
 async def _selftest(args: argparse.Namespace) -> int:
     store = await create_secret_store(args.backend)
     token = os.urandom(16).hex().encode("ascii")
@@ -208,6 +217,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     key_set.add_argument("name", choices=tuple(_KEY_ENTRIES))
 
+    login = sub.add_parser("login", help="sign in to a provider in the browser")
+    login.add_argument("name", choices=("mistral",))
+
     secrets = sub.add_parser("secrets", help="inspect stored secrets")
     secrets_sub = secrets.add_subparsers(dest="secrets_command", required=True)
     secrets_sub.add_parser("list", help="list stored keys (never values)")
@@ -227,6 +239,8 @@ def main(argv: list[str] | None = None) -> int:
         coro = _refresh(args)
     elif args.command == "key" and getattr(args, "key_command", None) == "set":
         coro = _key_set(args)
+    elif args.command == "login":
+        coro = _login(args)
     elif args.command == "selftest" or getattr(args, "secrets_command", None) == "selftest":
         coro = _selftest(args)
     elif getattr(args, "secrets_command", None) == "list":

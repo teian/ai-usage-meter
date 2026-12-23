@@ -211,6 +211,17 @@ def cache_lock(path: Path):
         yield lock
 
 
+def clear_cooldown(provider: str) -> None:
+    """Allow a lookup right after a new sign-in; server deadlines still apply."""
+    path = account_cache_path(provider, Path(provider))
+    try:
+        with cache_lock(path):
+            cache = read_cache(path, "")
+            write_cache(path, {"serverNotBefore": cache.get("serverNotBefore", 0)}, "")
+    except OSError:
+        pass  # A running lookup holds the lock; the next refresh catches up.
+
+
 def cached_account(
     provider: str,
     label: str,

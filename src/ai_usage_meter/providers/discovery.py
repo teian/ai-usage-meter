@@ -182,12 +182,13 @@ def _discover_mistral() -> CliLogin:
             str(Path.home() / ".npm-global/bin/vibe"),
         ),
     )
+    vibe_home = Path(os.environ.get("VIBE_HOME", "").strip() or Path.home() / ".vibe")
+    mechanism = vibe_home / "auth_mechanism.json"
+    if _read_json(mechanism).get("mechanism") == "oidc":
+        return CliLogin("mistral", cli, mechanism, CLI_AUTH, "Mistral Vibe login")
     if os.environ.get("MISTRAL_API_KEY", "").strip():
         return CliLogin("mistral", cli, None, API_KEY_AUTH, "MISTRAL_API_KEY")
-    env_file = (
-        Path(os.environ.get("VIBE_HOME", "").strip() or Path.home() / ".vibe")
-        / ".env"
-    )
+    env_file = vibe_home / ".env"
     if env_file.is_file():
         try:
             text = env_file.read_text(encoding="utf-8")
@@ -195,7 +196,7 @@ def _discover_mistral() -> CliLogin:
             text = ""
         if "MISTRAL_API_KEY" in text:
             return CliLogin("mistral", cli, env_file, API_KEY_AUTH, ".vibe/.env")
-    return CliLogin("mistral", cli, None, "none", "set MISTRAL_API_KEY or run `vibe`")
+    return CliLogin("mistral", cli, None, "none", "run `aum login mistral` or set MISTRAL_API_KEY")
 
 
 def _discover_ollama() -> CliLogin:

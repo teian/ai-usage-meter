@@ -131,3 +131,13 @@ def test_format_never_prints_secrets(isolated_home: Path) -> None:
     assert "claude:" in text
     assert "codex:" in text
     assert "ollama:" in text
+
+
+def test_mistral_vibe_login_is_discovered(isolated_home: Path) -> None:
+    mechanism = _write(
+        isolated_home / ".vibe/auth_mechanism.json", {"version": 1, "mechanism": "oidc"}
+    )
+    login = discover_cli_logins()["mistral"]
+
+    assert login.auth == "oauth"
+    assert login.credential == mechanism
