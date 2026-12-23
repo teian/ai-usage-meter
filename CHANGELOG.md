@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0 — 2026-12-23
+
+- Mistral now uses the Mistral Vibe CLI's own sign-in. Vibe signs in with OAuth
+  and no longer saves an API key in its `.env` file, so the widget reported
+  Mistral as not set up. Vibe keeps storing and renewing the tokens; an API key
+  remains the fallback.
+- Added a **Sign in to Mistral…** button to the popup. It opens Vibe's browser
+  sign-in, which is also available as `aum login mistral`. Without the Vibe
+  CLI, the popup links to the settings instead.
+- Fixed the reset time being cut off when a provider has several limits. The
+  clock time now has its own line, and long text wraps.
+
 ## 0.2.4 — 2026-12-20
 
 - The reset label now shows the exact local time next to the countdown, with
