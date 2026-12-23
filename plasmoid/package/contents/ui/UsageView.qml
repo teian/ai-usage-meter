@@ -94,17 +94,23 @@ PlasmaExtras.Representation {
     function resetLabel(value, now) {
         if (!value) return ""
         const current = now !== undefined ? now : Date.now()
+        const timestamp = new Date(value).getTime()
+        if (isNaN(timestamp)) return ""
+        const seconds = Math.max(0, (timestamp - current) / 1000)
+        if (seconds < 60) return i18n("Resets soon")
+        if (seconds < 3600) return i18np("Resets in %1 minute", "Resets in %1 minutes", Math.ceil(seconds / 60))
+        if (seconds < 86400) return i18np("Resets in %1 hour", "Resets in %1 hours", Math.ceil(seconds / 3600))
+        return i18np("Resets in %1 day", "Resets in %1 days", Math.ceil(seconds / 86400))
+    }
+
+    function resetClock(value, now) {
+        if (!value) return ""
         const date = new Date(value)
         const timestamp = date.getTime()
         if (isNaN(timestamp)) return ""
-        const seconds = Math.max(0, (timestamp - current) / 1000)
-        const clock = seconds < 86400
+        return timestamp - now < 86400000
             ? Qt.formatTime(date, "HH:mm")
             : Qt.formatDateTime(date, "ddd, d MMM, HH:mm")
-        if (seconds < 60) return i18n("Resets soon") + " · " + clock
-        if (seconds < 3600) return i18np("Resets in %1 minute", "Resets in %1 minutes", Math.ceil(seconds / 60)) + " · " + clock
-        if (seconds < 86400) return i18np("Resets in %1 hour", "Resets in %1 hours", Math.ceil(seconds / 3600)) + " · " + clock
-        return i18np("Resets in %1 day", "Resets in %1 days", Math.ceil(seconds / 86400)) + " · " + clock
     }
 
     function faded(color, alpha) {
@@ -290,12 +296,16 @@ PlasmaExtras.Representation {
                         delegate: Rectangle {
                             required property var modelData
                             Layout.fillWidth: true
+                            // Cards differ in line count; keep the row even.
+                            Layout.fillHeight: true
                             implicitHeight: limitContent.implicitHeight + Kirigami.Units.largeSpacing * 2
                             radius: Kirigami.Units.cornerRadius
                             color: Kirigami.Theme.alternateBackgroundColor
                             ColumnLayout {
                                 id: limitContent
-                                anchors.fill: parent
+                                anchors.top: parent.top
+                                anchors.left: parent.left
+                                anchors.right: parent.right
                                 anchors.margins: Kirigami.Units.largeSpacing
                                 spacing: Kirigami.Units.smallSpacing / 2
                                 RowLayout {
@@ -330,7 +340,17 @@ PlasmaExtras.Representation {
                                     text: modelData.detail || view.resetLabel(modelData.resetsAt, view.now)
                                     color: Kirigami.Theme.disabledTextColor
                                     font: Kirigami.Theme.smallFont
-                                    elide: Text.ElideRight
+                                    wrapMode: Text.Wrap
+                                }
+                                // The cards are too narrow to fit the clock
+                                // time next to the countdown.
+                                PlasmaComponents.Label {
+                                    Layout.fillWidth: true
+                                    visible: text.length > 0
+                                    text: modelData.detail ? "" : view.resetClock(modelData.resetsAt, view.now)
+                                    color: Kirigami.Theme.disabledTextColor
+                                    font: Kirigami.Theme.smallFont
+                                    wrapMode: Text.Wrap
                                 }
                             }
                         }
